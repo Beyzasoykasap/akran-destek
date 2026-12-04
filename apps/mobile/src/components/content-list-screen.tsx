@@ -19,7 +19,7 @@ export function ContentListScreen({ kind }: { kind?: StudentKind }) {
   return (
     <TabScreen contentStyle={{ paddingTop: insets.top + space[2], gap: space[3] }}>
       {kind && (
-        <View style={{ marginLeft: -space[2] }}>
+        <View style={{ alignSelf: "flex-start", marginLeft: -space[2] }}>
           <IconBtn icon={ArrowLeft} label="Geri" onPress={() => router.back()} />
         </View>
       )}
