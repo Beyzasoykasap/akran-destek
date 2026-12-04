@@ -43,6 +43,8 @@ pnpm dev:web      # http://localhost:3000
 pnpm dev:mobile   # Expo Go ile QR
 ```
 
+Testler (seed'li DB gerekir): `pnpm --filter @akran/api test`
+
 Şemayı değiştirdikten sonra: `pnpm db:generate` → `pnpm db:migrate`. Sıfırdan başlamak için `pnpm db:reset`.
 
 ## Demo hesaplar
@@ -66,7 +68,7 @@ Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca 
 ## Fazlar
 
 - [x] Faz 0 — İskelet, şema, seed
-- [ ] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi
+- [x] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi (web)
 - [ ] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun)
 - [ ] Faz 3 — Mobil
 - [ ] Faz 4 — Öğretmen ve veli modülleri

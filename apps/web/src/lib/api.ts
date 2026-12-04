@@ -1,14 +1,68 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import type { TokenPair } from "@akran/shared";
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const STORAGE_KEY = "akran.auth";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+export function loadAuth(): TokenPair | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as TokenPair) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuth(t: TokenPair | null) {
+  if (typeof window === "undefined") return;
+  if (t) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(t));
+  else window.localStorage.removeItem(STORAGE_KEY);
+}
+
+async function rawFetch(path: string, init: RequestInit, token?: string) {
+  return fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers ?? {}),
+    },
     cache: "no-store",
   });
+}
+
+/** Yetkili istek: access token süresi dolmuşsa refresh dener, sonra tekrar dener */
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let auth = loadAuth();
+  let res = await rawFetch(path, init, auth?.accessToken);
+
+  if (res.status === 401 && auth?.refreshToken) {
+    const r = await rawFetch("/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken: auth.refreshToken }) });
+    if (r.ok) {
+      auth = (await r.json()) as TokenPair;
+      saveAuth(auth);
+      res = await rawFetch(path, init, auth.accessToken);
+    } else {
+      saveAuth(null);
+    }
+  }
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `API ${res.status}`);
+    throw new ApiError(res.status, body.error ?? `API ${res.status}`, body.details);
   }
   return res.json() as Promise<T>;
 }
+
+export const post = <T>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
+export const patch = <T>(path: string, body: unknown) => api<T>(path, { method: "PATCH", body: JSON.stringify(body) });

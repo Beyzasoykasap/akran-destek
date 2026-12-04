@@ -2,6 +2,11 @@ import cors from "cors";
 import express from "express";
 import { sql } from "./db/client";
 import { errorHandler } from "./lib/errors";
+import { authRouter } from "./routes/auth";
+import { casesRouter } from "./routes/cases";
+import { followUpsRouter } from "./routes/follow-ups";
+import { reportsRouter } from "./routes/reports";
+import { schoolRouter } from "./routes/school";
 
 export function createApp() {
   const app = express();
@@ -18,7 +23,11 @@ export function createApp() {
     }
   });
 
-  // Faz 1: app.use("/auth", authRouter); app.use("/reports", reportsRouter); app.use("/cases", casesRouter);
+  app.use("/auth", authRouter);
+  app.use("/reports", reportsRouter);
+  app.use("/cases", casesRouter);
+  app.use("/follow-ups", followUpsRouter);
+  app.use("/school", schoolRouter);
 
   app.use(errorHandler);
   return app;
