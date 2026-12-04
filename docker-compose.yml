@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: akran-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: akran
+      POSTGRES_PASSWORD: akran
+      POSTGRES_DB: akran_destek
+    ports:
+      - "5432:5432"
+    volumes:
+      - akran_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U akran -d akran_destek"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  akran_pgdata:

@@ -1,0 +1,73 @@
+# Akran Destek
+
+Akran zorbalığı önleme ve müdahale platformu. TÜBİTAK okul pilot projesi için tanıtım prototipi.
+
+Tüm içerik ve seed verileri kurgusaldır; gerçek öğrenci, veli veya okul verisi içermez.
+
+## Modüller
+
+| Modül | Rol | Platform |
+|---|---|---|
+| Öğrenci (hikâye, senaryo, empati oyunu, gizli bildirim) | `student` | Mobil + Web |
+| Müdahale ve vaka takip paneli | `counselor` (PDR) | Web |
+| Öğretmen (etkinlik rehberi, ders planı, nabız anketi) | `teacher` | Web |
+| Veli bilgilendirme | `parent` | Mobil + Web |
+| Okul yönetimi (sınıf, davet kodu) | `admin` | Web |
+
+## Yapı
+
+```
+apps/api       Express + Drizzle ORM + PostgreSQL (port 4000)
+apps/web       Next.js 15, tüm roller (port 3000)
+apps/mobile    Expo Router, öğrenci ve veli
+packages/shared  Zod şemaları, roller, enum'lar, Türkçe etiketler
+packages/content Örnek içerik (Faz 2)
+```
+
+## Kurulum
+
+Gereksinimler: Node 20+, pnpm 10, Docker (Postgres için).
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+cp apps/mobile/.env.example apps/mobile/.env   # LAN IP'ni yaz
+
+pnpm db:up        # Postgres container
+pnpm db:migrate   # tablolar
+pnpm db:seed      # demo okul, kullanıcılar, örnek vaka
+
+pnpm dev:api      # http://localhost:4000/health
+pnpm dev:web      # http://localhost:3000
+pnpm dev:mobile   # Expo Go ile QR
+```
+
+Şemayı değiştirdikten sonra: `pnpm db:generate` → `pnpm db:migrate`. Sıfırdan başlamak için `pnpm db:reset`.
+
+## Demo hesaplar
+
+Tüm şifreler `123456`.
+
+| Rol | E-posta |
+|---|---|
+| admin | admin@demo.okul |
+| counselor | pdr@demo.okul |
+| teacher | ogretmen@demo.okul |
+| student | ogrenci1..5@demo.okul |
+| parent | veli1@demo.okul, veli4@demo.okul |
+
+Kayıt kodları: okul `DEMO2026`, sınıf `SINIF7B` / `SINIF10A`, personel `DEMOSTAFF`, veli bağlantı `VELI0001..VELI0005`.
+
+## Anonimlik
+
+Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca okul ve sınıf bilgisi tutulur. Öğrenci isterse kimliğini ekler.
+
+## Fazlar
+
+- [x] Faz 0 — İskelet, şema, seed
+- [ ] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi
+- [ ] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun)
+- [ ] Faz 3 — Mobil
+- [ ] Faz 4 — Öğretmen ve veli modülleri
+- [ ] Faz 5 — Dashboard ve demo senaryosu

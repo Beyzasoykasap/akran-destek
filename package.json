@@ -1,0 +1,27 @@
+{
+  "name": "akran-destek",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Akran zorbalığı önleme ve müdahale platformu — TÜBİTAK okul pilot projesi",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @akran/api db:generate",
+    "db:migrate": "pnpm --filter @akran/api db:migrate",
+    "db:seed": "pnpm --filter @akran/api db:seed",
+    "db:reset": "pnpm --filter @akran/api db:reset",
+    "dev:api": "pnpm --filter @akran/api dev",
+    "dev:web": "pnpm --filter @akran/web dev",
+    "dev:mobile": "pnpm --filter @akran/mobile start",
+    "dev": "pnpm run --parallel --filter @akran/api --filter @akran/web dev",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

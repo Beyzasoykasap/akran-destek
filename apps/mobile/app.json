@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Akran Destek",
+    "slug": "akran-destek",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "akrandestek",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.akrandestek.app" },
+    "android": { "package": "com.akrandestek.app" },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}
