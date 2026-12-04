@@ -1,68 +1,87 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LABELS, type ReportStatus, type ReportType } from "@akran/shared";
-import { Badge, Card, fmtDate } from "@/components/ui";
-import { api } from "@/lib/api";
+import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
+import { CategoryCard } from "@/components/content-cards";
+import { Btn, Card, Chip, EmptyState, Progress, Skeleton, WarnPanel } from "@/components/ds";
+import { StudentShell } from "@/components/student-shell";
+import { useAuth } from "@/lib/auth-context";
+import { useContentList, type StudentKind } from "@/lib/content";
 
-type Me = { displayName: string; student: { className: string; parentLinkCode: string } | null };
-type MyReport = { id: string; type: ReportType; status: ReportStatus; createdAt: string };
+const KINDS: StudentKind[] = ["story", "scenario", "game"];
 
 export default function StudentHome() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [mine, setMine] = useState<MyReport[]>([]);
+  const { user, me } = useAuth();
+  const { items, error, reload } = useContentList();
 
-  useEffect(() => {
-    api<Me>("/auth/me").then(setMe).catch(() => {});
-    api<MyReport[]>("/reports/mine").then(setMine).catch(() => {});
-  }, []);
+  const resume = items
+    ?.filter((i) => !i.completed && i.position > 0)
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))[0];
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Merhaba{me ? `, ${me.displayName}` : ""}</h2>
+    <StudentShell>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-col items-start gap-2">
+          {me?.student ? <Chip>{me.student.className} Sınıfı</Chip> : <Skeleton className="h-8 w-24 rounded-pill" />}
+          <h1 className="text-display text-ink">Merhaba, {user?.displayName}</h1>
+        </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { t: "Hikâyeler", d: "Faz 2'de" },
-          { t: "Senaryolar", d: "Faz 2'de" },
-          { t: "Oyunlar", d: "Faz 2'de" },
-        ].map((c) => (
-          <Card key={c.t} className="opacity-60">
-            <p className="font-medium">{c.t}</p>
-            <p className="text-sm text-slate-500">{c.d}</p>
-          </Card>
-        ))}
+        {error ? (
+          <div className="flex flex-col gap-3">
+            <WarnPanel title="İçerikler yüklenemedi">
+              İnternet bağlantını kontrol et, sonra tekrar dene. Yardım istemek için aşağıdaki buton çalışmaya devam eder.
+            </WarnPanel>
+            <Btn onClick={reload} icon={RefreshCw} className="md:w-auto">
+              Tekrar dene
+            </Btn>
+          </div>
+        ) : !items ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-24 rounded-md" />
+            <div className="grid gap-3 md:grid-cols-3">
+              <Skeleton className="h-28 rounded-md" />
+              <Skeleton className="h-28 rounded-md" />
+              <Skeleton className="h-28 rounded-md" />
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={BookOpen}
+            title="Henüz içerik yok"
+            description="Öğretmenin içerikleri açtığında hikâyeler, senaryolar ve oyunlar burada görünür."
+            action={
+              <Btn variant="secondary" onClick={reload} icon={RefreshCw} className="w-auto px-8">
+                Yenile
+              </Btn>
+            }
+          />
+        ) : (
+          <>
+            {resume && (
+              <Card className="flex items-center gap-4 border-primary-soft">
+                <div className="flex flex-1 flex-col gap-2">
+                  <p className="text-body font-semibold text-primary">Devam et</p>
+                  <p className="text-body-lg text-ink">{resume.title}</p>
+                  <Progress value={resume.position} total={resume.total} />
+                </div>
+                <Link
+                  href={`/ogrenci/icerik/${resume.id}`}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-pill bg-primary text-white hover:bg-primary-dark"
+                  aria-label="Devam et"
+                >
+                  <ArrowRight className="h-6 w-6" />
+                </Link>
+              </Card>
+            )}
+            <div className="grid gap-3 md:grid-cols-3">
+              {KINDS.map((k) => {
+                const of = items.filter((i) => i.kind === k);
+                return <CategoryCard key={k} kind={k} done={of.filter((i) => i.completed).length} total={of.length} />;
+              })}
+            </div>
+          </>
+        )}
       </div>
-
-      <Link href="/ogrenci/bildir" className="block rounded-lg bg-slate-900 p-4 text-white hover:bg-slate-700">
-        <p className="font-medium">Yardım İste / Bildir</p>
-        <p className="text-sm text-slate-300">İstersen adını vermeden. Sadece PDR uzmanı görür.</p>
-      </Link>
-
-      {mine.length > 0 && (
-        <Card>
-          <p className="mb-2 font-medium">Kimliğinle gönderdiğin bildirimler</p>
-          <ul className="space-y-1 text-sm">
-            {mine.map((r) => (
-              <li key={r.id} className="flex justify-between">
-                <span>{LABELS.reportType[r.type]}</span>
-                <span className="flex items-center gap-2 text-slate-500">
-                  <Badge>{LABELS.reportStatus[r.status]}</Badge> {fmtDate(r.createdAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {me?.student && (
-        <Card>
-          <p className="text-sm text-slate-600">
-            Sınıf: <b>{me.student.className}</b> · Veli bağlantı kodun: <code className="rounded bg-slate-100 px-1">{me.student.parentLinkCode}</code>
-          </p>
-        </Card>
-      )}
-    </div>
+    </StudentShell>
   );
 }

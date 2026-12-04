@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import type { TokenPair } from "@akran/shared";
-import { Button, Card, ErrorText, Field, inputCls } from "@/components/ui";
+import { Btn, Field, WarnPanel, inputCls } from "@/components/ds";
 import { post } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
@@ -22,35 +23,36 @@ export default function LoginPage() {
       signIn(await post<TokenPair>("/auth/login", { email, password }));
     } catch (err) {
       setError((err as Error).message);
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="mb-1 text-2xl font-semibold">Akran Destek</h1>
-      <p className="mb-6 text-sm text-slate-600">Giriş yap</p>
-      <Card>
-        <form onSubmit={submit} className="space-y-3">
+    <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-5 py-8 md:justify-center">
+      <div className="flex flex-col gap-6 md:rounded-lg md:border md:border-line md:bg-surface md:p-8">
+        <Link href="/" className="flex items-center gap-2 text-title text-primary">
+          <CheckCircle2 className="h-7 w-7" strokeWidth={2.5} /> Akran Destek
+        </Link>
+        <div>
+          <h1 className="text-display text-ink">Hoş geldin</h1>
+          <p className="mt-1 text-body text-ink-2">Hesabınla giriş yap.</p>
+        </div>
+        <form onSubmit={submit} className="flex flex-col gap-4">
           <Field label="E-posta">
-            <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className={inputCls} type="email" placeholder="ad@okul.k12.tr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </Field>
           <Field label="Şifre">
-            <input className={inputCls} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input className={inputCls} type="password" placeholder="Şifren" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </Field>
-          <ErrorText>{error}</ErrorText>
-          <Button type="submit" disabled={busy} className="w-full">
-            Giriş
-          </Button>
+          {error && <WarnPanel title={error} />}
+          <Btn type="submit" loading={busy} className="mt-2">
+            Giriş yap
+          </Btn>
         </form>
-      </Card>
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Hesabın yok mu?{" "}
-        <Link href="/kayit" className="underline">
+        <Link href="/kayit" className="text-center text-body font-semibold text-primary hover:underline">
           Davet koduyla kayıt ol
         </Link>
-      </p>
+      </div>
     </main>
   );
 }

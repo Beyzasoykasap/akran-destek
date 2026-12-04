@@ -4,6 +4,7 @@ import { sql } from "./db/client";
 import { errorHandler } from "./lib/errors";
 import { authRouter } from "./routes/auth";
 import { casesRouter } from "./routes/cases";
+import { contentRouter } from "./routes/content";
 import { followUpsRouter } from "./routes/follow-ups";
 import { reportsRouter } from "./routes/reports";
 import { schoolRouter } from "./routes/school";
@@ -28,6 +29,7 @@ export function createApp() {
   app.use("/cases", casesRouter);
   app.use("/follow-ups", followUpsRouter);
   app.use("/school", schoolRouter);
+  app.use("/content", contentRouter);
 
   app.use(errorHandler);
   return app;

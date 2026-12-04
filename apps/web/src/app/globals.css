@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-bg text-ink font-sans text-body antialiased;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #5e7074;
+    opacity: 1;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #1f6f78;
+    outline-offset: 2px;
+  }
+}

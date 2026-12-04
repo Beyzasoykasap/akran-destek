@@ -65,11 +65,15 @@ Kayıt kodları: okul `DEMO2026`, sınıf `SINIF7B` / `SINIF10A`, personel `DEMO
 
 Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca okul ve sınıf bilgisi tutulur. Öğrenci isterse kimliğini ekler.
 
+## Tasarım
+
+Öğrenci ve veli ekranları Claude Design ile tasarlandı. Token'lar `packages/shared/src/theme.ts` içinde; web Tailwind config'i oradan beslenir. Bileşenler `apps/web/src/components/ds.tsx`.
+
 ## Fazlar
 
 - [x] Faz 0 — İskelet, şema, seed
 - [x] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi (web)
-- [ ] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun)
+- [x] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun), tasarım sistemi
 - [ ] Faz 3 — Mobil
 - [ ] Faz 4 — Öğretmen ve veli modülleri
 - [ ] Faz 5 — Dashboard ve demo senaryosu

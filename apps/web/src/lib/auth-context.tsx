@@ -3,11 +3,17 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthUser, Role, TokenPair } from "@akran/shared";
-import { loadAuth, saveAuth } from "./api";
+import { api, loadAuth, saveAuth } from "./api";
+
+export type Me = AuthUser & {
+  student: { classId: string; className: string; ageGroup: "middle" | "high"; parentLinkCode: string } | null;
+};
 
 type AuthState = {
   user: AuthUser | null;
+  me: Me | null;
   ready: boolean;
+  refreshMe: () => Promise<void>;
   signIn: (t: TokenPair) => void;
   signOut: () => void;
 };
@@ -32,30 +38,43 @@ export function homeFor(role: Role): string {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    setUser(loadAuth()?.user ?? null);
-    setReady(true);
+  const refreshMe = useCallback(async () => {
+    try {
+      setMe(await api<Me>("/auth/me"));
+    } catch {
+      setMe(null);
+    }
   }, []);
+
+  useEffect(() => {
+    const u = loadAuth()?.user ?? null;
+    setUser(u);
+    setReady(true);
+    if (u) void refreshMe();
+  }, [refreshMe]);
 
   const signIn = useCallback(
     (t: TokenPair) => {
       saveAuth(t);
       setUser(t.user);
+      void refreshMe();
       router.replace(homeFor(t.user.role));
     },
-    [router],
+    [router, refreshMe],
   );
 
   const signOut = useCallback(() => {
     saveAuth(null);
     setUser(null);
+    setMe(null);
     router.replace("/giris");
   }, [router]);
 
-  return <Ctx value={{ user, ready, signIn, signOut }}>{children}</Ctx>;
+  return <Ctx value={{ user, me, ready, signIn, signOut, refreshMe }}>{children}</Ctx>;
 }
 
 export function useAuth() {

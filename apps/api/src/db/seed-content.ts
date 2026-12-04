@@ -3,98 +3,262 @@ import type { contentItems } from "./schema";
 type ContentInsert = typeof contentItems.$inferInsert;
 
 /**
- * Faz 0 için yer tutucu örnek içerik. Faz 2'de genişletilecek.
- * Tamamı kurgusaldır; gerçek bir rehberlik materyali değildir.
+ * Örnek içerik. Tamamı kurgusaldır; gerçek bir rehberlik materyali değildir.
+ * Yapılar:
+ *   story    { pages: [{ text, imageHint? }], questions: [{ id, text }] }
+ *   scenario { start, nodes: { [id]: { text, choices?: [{ text, next }], outcome?, lesson? } } }
+ *   game     { intro, pairs: [{ situation, feeling }] }
  */
+
+const story = (
+  ageGroup: "middle" | "high",
+  order: number,
+  title: string,
+  summary: string,
+  pages: { text: string; imageHint?: string }[],
+  questions: { id: string; text: string }[],
+): ContentInsert => ({
+  kind: "story",
+  ageGroup,
+  title,
+  summary,
+  order,
+  durationMin: Math.max(3, Math.round(pages.length * 1.2)),
+  body: { pages, questions },
+});
+
 export const seedContent: ContentInsert[] = [
-  {
-    kind: "story",
-    ageGroup: "middle",
-    title: "Yeni Çocuk",
-    summary: "Sınıfa yeni gelen bir öğrencinin ilk haftası.",
-    order: 1,
-    body: {
-      pages: [
-        { text: "Deniz sınıfa yeni gelmişti. Kimseyi tanımıyordu ve teneffüslerde tek başına oturuyordu." },
-        { text: "Üçüncü gün, birkaç öğrenci Deniz'in konuşma biçimiyle dalga geçmeye başladı." },
-        { text: "Ece bunu gördü. Ne yapacağını bilemedi." },
-      ],
-      questions: [
-        { id: "q1", text: "Ece'nin yerinde olsan ne yapardın?" },
-        { id: "q2", text: "Deniz o an ne hissediyor olabilir?" },
-      ],
-    },
-  },
+  // ---------------- ORTAOKUL — hikâyeler ----------------
+  story(
+    "middle",
+    1,
+    "Koridordaki Ses",
+    "Teneffüste duyduğun bir ses seni düşündürür.",
+    [
+      { text: "Cansu sabah okula erken geldi. Sınıfın kapısında Mert'i gördü. Mert çantasına sarılmış, kimseye bakmadan duruyordu.", imageHint: "Okul koridoru, sabah ışığı" },
+      { text: "Teneffüste koridordan bir ses geldi: \"Yine mi sen? Çekil oradan.\" Birkaç kişi güldü. Cansu sesin geldiği yöne baktı." },
+      { text: "Mert duvara yaslanmış, yere bakıyordu. Yanındakiler çantasını çekiştiriyordu. Kimse bir şey demiyordu." },
+      { text: "Cansu bir an durdu. İçinden \"bana ne\" diyen bir ses vardı. Bir de \"bu doğru değil\" diyen." },
+      { text: "Mert'in yanına yürüdü. \"Gel, sınıfa gidelim,\" dedi. Mert şaşırdı; sonra çantasını aldı ve birlikte yürüdüler." },
+    ],
+    [
+      { id: "q1", text: "Mert o anda ne hissetmiş olabilir?" },
+      { id: "q2", text: "Sen orada olsaydın ne yapardın?" },
+    ],
+  ),
+  story(
+    "middle",
+    2,
+    "Grup Sohbeti",
+    "Bir mesaj herkesin telefonunda dolaşıyor.",
+    [
+      { text: "Akşam sınıf grubuna bir fotoğraf düştü. Elif'in beden dersinde düştüğü an. Altına yüzlerce gülen yüz geldi." },
+      { text: "Elif telefonuna baktı, sonra kapattı. Ertesi sabah okula gitmek istemedi." },
+      { text: "Can fotoğrafı gördü. O da gülmüştü ilk başta. Sonra Elif'in sabah sessizliğini fark etti." },
+      { text: "Gruba yazdı: \"Bunu silelim. Hoş değil.\" İki kişi daha aynı şeyi yazdı. Fotoğraf silindi." },
+    ],
+    [
+      { id: "q1", text: "Can'ın mesajı neyi değiştirdi?" },
+      { id: "q2", text: "Grupta ilk sen görseydin ne yazardın ya da yazmazdın?" },
+    ],
+  ),
+  story(
+    "middle",
+    3,
+    "Servis Durağı",
+    "Sabah servisinde bir arkadaşın susuyor.",
+    [
+      { text: "Serviste her sabah aynı koltuğa oturan Deniz, bu hafta hiç konuşmuyordu." },
+      { text: "Arka sırada oturan iki kişi her gün ona bir lakap takıyor, Deniz duymazdan geliyordu." },
+      { text: "Zeynep bir sabah Deniz'in yanına oturdu. Hiçbir şey sormadı, sadece kulaklığının bir tekini uzattı." },
+      { text: "Deniz gülümsedi. O gün serviste ilk kez biriyle konuştu." },
+    ],
+    [
+      { id: "q1", text: "Zeynep'in yaptığı neden önemliydi?" },
+      { id: "q2", text: "Birinin yalnız kaldığını nasıl fark edersin?" },
+    ],
+  ),
+
+  // ---------------- ORTAOKUL — senaryolar ----------------
   {
     kind: "scenario",
     ageGroup: "middle",
-    title: "Teneffüste",
-    summary: "Seyirci kalmak ile müdahale etmek arasındaki fark.",
+    title: "Yeni Gelen",
+    summary: "Sınıfta herkes izliyor. Sen ne yaparsın?",
     order: 1,
+    durationMin: 4,
     body: {
       start: "s1",
       nodes: {
         s1: {
-          text: "Koridorda bir arkadaşının çantası elinden alınıp ortada dolaştırılıyor. Herkes gülüyor.",
+          text: "Sınıfa yeni gelen öğrenciyle bir grup alay ediyor. Herkes izliyor ve kimse bir şey söylemiyor. Sen ne yaparsın?",
           choices: [
-            { text: "Seyirci kal, karışma", next: "bystander" },
-            { text: "Yanına git ve 'bırakın' de", next: "intervene" },
+            { text: "Seyirci kal", next: "bystander" },
+            { text: "Yanına git ve \"bırakın\" de", next: "intervene" },
             { text: "Bir öğretmene haber ver", next: "report" },
           ],
         },
         bystander: {
-          text: "Olay birkaç dakika sürdü. Arkadaşın çantasını alıp sessizce sınıfa gitti. Ertesi gün de aynı şey oldu.",
-          outcome: "Sessiz kalmak zorbalığın devam etmesini kolaylaştırır.",
+          text: "Olay birkaç dakika sürdü. Yeni gelen öğrenci sessizce yerine oturdu. Ertesi gün aynı şey tekrar oldu.",
+          lesson: "Sessiz kalmak, zorbalık yapanlara \"sorun yok\" mesajı verir. Seyirci kalmak da bir seçimdir.",
         },
         intervene: {
-          text: "Senin konuşmanla birkaç kişi daha 'bırakın' dedi. Çanta geri verildi.",
-          outcome: "Bir kişinin tepkisi diğerlerine cesaret verir.",
+          text: "Grup bir an durdu. Yeni gelen öğrenci sana bakıp hafifçe gülümsedi. Biri \"Haklısın\" dedi, diğerleri dağıldı.",
+          lesson: "Tek bir kişinin sesi grubun havasını değiştirebilir. Güvende hissetmiyorsan bir yetişkine haber vermek de güçlü bir seçimdir.",
         },
         report: {
-          text: "Öğretmen olaya müdahale etti ve PDR ile görüştü. Kimse senin haber verdiğini bilmedi.",
-          outcome: "Yetişkine haber vermek ispiyonculuk değil, sorumluluktur.",
+          text: "Öğretmen olaya sakin bir şekilde müdahale etti ve PDR ile görüştü. Kimse senin haber verdiğini öğrenmedi.",
+          lesson: "Yetişkine haber vermek ispiyonculuk değil, sorumluluktur. Bazı durumlar tek başına çözülmez.",
         },
       },
     },
   },
   {
+    kind: "scenario",
+    ageGroup: "middle",
+    title: "Doğum Günü Listesi",
+    summary: "Bir davetiye listesinden biri eksik.",
+    order: 2,
+    durationMin: 4,
+    body: {
+      start: "s1",
+      nodes: {
+        s1: {
+          text: "Arkadaşın doğum günü için sınıftan herkesi çağırıyor, bir kişi hariç. \"Onu istemiyoruz\" diyor. Sen ne yaparsın?",
+          choices: [
+            { text: "Bir şey demem, bana ne", next: "a" },
+            { text: "\"Neden?\" diye sorarım", next: "b" },
+            { text: "Dışlanan kişiye kendim sahip çıkarım", next: "c" },
+          ],
+        },
+        a: { text: "Parti güzel geçti. Dışlanan arkadaşın pazartesi kimseyle konuşmadı.", lesson: "Dışlama da zorbalıktır; vurmak kadar incitir." },
+        b: { text: "Arkadaşın duraksadı. \"Bilmem, öyle işte\" dedi. Sonra listeye ekledi.", lesson: "Bazen tek bir soru, düşünmeden verilen kararı değiştirir." },
+        c: { text: "O gün dışlanan arkadaşınla vakit geçirdin. Partiye gitmedin ama iyi hissettin.", lesson: "Yanında durmak, konuşmaktan daha güçlü olabilir." },
+      },
+    },
+  },
+
+  // ---------------- ORTAOKUL — oyunlar ----------------
+  {
     kind: "game",
     ageGroup: "middle",
-    title: "Ne Hissediyor?",
-    summary: "Durum kartlarını duygularla eşleştir.",
+    title: "Duyguyu eşleştir",
+    summary: "Durumları duygularla eşleştir.",
     order: 1,
+    durationMin: 3,
     body: {
+      intro: "Önce bir durum, sonra ona uyan duyguyu seç.",
       pairs: [
         { situation: "Grup çalışmasına kimse almadı", feeling: "Dışlanmış" },
-        { situation: "Herkesin içinde lakabıyla çağrıldı", feeling: "Utanmış" },
-        { situation: "Bir arkadaşı yanına oturdu", feeling: "Rahatlamış" },
+        { situation: "Herkesin önünde dalga geçildi", feeling: "Utanmış" },
+        { situation: "Arkadaşı onu savundu", feeling: "Rahatlamış" },
       ],
     },
   },
   {
-    kind: "story",
-    ageGroup: "high",
-    title: "Grup Sohbeti",
-    summary: "Sınıf grubunda paylaşılan bir ekran görüntüsü.",
-    order: 1,
+    kind: "game",
+    ageGroup: "middle",
+    title: "Şaka mı, zorbalık mı?",
+    summary: "Durumları doğru kutuya koy.",
+    order: 2,
+    durationMin: 3,
     body: {
-      pages: [
-        { text: "Gece yarısı sınıf grubuna, Selin'in özel bir mesajının ekran görüntüsü düştü." },
-        { text: "Dakikalar içinde onlarca emoji ve yorum geldi. Selin sabaha kadar uyuyamadı." },
-        { text: "Ertesi gün Kerem, grupta 'bunu silin' yazdı. Birkaç kişi onu da hedef aldı." },
-      ],
-      questions: [
-        { id: "q1", text: "Kerem'in mesajı neyi değiştirdi?" },
-        { id: "q2", text: "Sen grupta olsan ne yazardın ya da yazmazdın?" },
+      intro: "Her durumu \"Şaka\" ya da \"Zorbalık\" ile eşleştir. İpucu: Tekrar ediyor mu, karşı taraf gülüyor mu?",
+      pairs: [
+        { situation: "Her gün aynı kişiye aynı lakap", feeling: "Zorbalık" },
+        { situation: "Birlikte gülünen tek seferlik espri", feeling: "Şaka" },
+        { situation: "Fotoğrafını izinsiz gruba atmak", feeling: "Zorbalık" },
       ],
     },
   },
+
+  // ---------------- LİSE — hikâyeler ----------------
+  story(
+    "high",
+    1,
+    "Grup Sohbeti",
+    "Gece yarısı düşen bir ekran görüntüsü.",
+    [
+      { text: "Gece yarısı sınıf grubuna Selin'in özel bir mesajının ekran görüntüsü düştü. Kim attığı belli değildi." },
+      { text: "Dakikalar içinde onlarca emoji ve yorum geldi. Selin telefonuna baktı, sonra sabaha kadar uyuyamadı." },
+      { text: "Ertesi gün Kerem gruba yazdı: \"Bunu silin. Komik değil.\" Birkaç kişi bu kez onu hedef aldı." },
+      { text: "Ama iki kişi daha Kerem'e katıldı. Yorumlar durdu. Ekran görüntüsü silindi." },
+      { text: "Selin o gün okula geldi. Kerem'e bir şey demedi; sadece yanına oturdu." },
+    ],
+    [
+      { id: "q1", text: "Kerem'in mesajı grubu nasıl değiştirdi?" },
+      { id: "q2", text: "Sen grupta olsan ne yazardın ya da yazmazdın?" },
+    ],
+  ),
+  story(
+    "high",
+    2,
+    "Sessiz Koridor",
+    "Herkes biliyor, kimse konuşmuyor.",
+    [
+      { text: "Okulda herkes Ege'nin durumunu biliyordu. Dolabına yazılan yazıları, sosyal medyada açılan sahte hesabı." },
+      { text: "Ege her gün geliyordu. Kimseyle konuşmuyor, teneffüsleri kütüphanede geçiriyordu." },
+      { text: "Derya bir gün kütüphanede Ege'nin karşısına oturdu. \"PDR'a gittin mi?\" diye sordu. Ege başını salladı: hayır." },
+      { text: "\"İstersen birlikte gideriz,\" dedi Derya. Ertesi gün gittiler." },
+    ],
+    [
+      { id: "q1", text: "Ege neden tek başına yardım istemiyor olabilir?" },
+      { id: "q2", text: "Derya'nın teklifini bu kadar etkili yapan neydi?" },
+    ],
+  ),
+
+  // ---------------- LİSE — senaryolar ----------------
+  {
+    kind: "scenario",
+    ageGroup: "high",
+    title: "Sahte Hesap",
+    summary: "Bir arkadaşın adına açılmış hesap.",
+    order: 1,
+    durationMin: 4,
+    body: {
+      start: "s1",
+      nodes: {
+        s1: {
+          text: "Bir arkadaşın adına sahte bir hesap açılmış, utandırıcı paylaşımlar yapılıyor. Arkadaşın kimseye söylememeni istiyor. Ne yaparsın?",
+          choices: [
+            { text: "Sözünü tutar, kimseye söylemem", next: "a" },
+            { text: "Arkadaşımı PDR'a gitmeye ikna etmeye çalışırım", next: "b" },
+            { text: "Hesabı platforma şikâyet eder, arkadaşıma söylerim", next: "c" },
+          ],
+        },
+        a: { text: "Paylaşımlar devam etti. Arkadaşın birkaç hafta sonra okula gelmemeye başladı.", lesson: "Sır tutmak her zaman sadakat değildir. Zarar devam ediyorsa yardım istemek arkadaşlıktır." },
+        b: { text: "İlk başta kızdı. Sonra \"benimle gelir misin?\" dedi. Birlikte gittiniz; hesap iki gün içinde kapatıldı.", lesson: "\"Yalnız değilsin\" demek, \"git yardım al\" demekten daha etkilidir." },
+        c: { text: "Hesap şikâyet edildi ve kaldırıldı. Arkadaşın önce şaşırdı, sonra teşekkür etti.", lesson: "Somut bir adım atmak, konuşmaktan bazen daha güçlüdür. Ama arkadaşını sürece dahil et." },
+      },
+    },
+  },
+
+  // ---------------- LİSE — oyunlar ----------------
+  {
+    kind: "game",
+    ageGroup: "high",
+    title: "Duyguyu eşleştir",
+    summary: "Durumları duygularla eşleştir.",
+    order: 1,
+    durationMin: 3,
+    body: {
+      intro: "Önce bir durum, sonra ona uyan duyguyu seç.",
+      pairs: [
+        { situation: "Özel mesajı gruba sızdırıldı", feeling: "İhanete uğramış" },
+        { situation: "Sosyal medyada hesabı taklit edildi", feeling: "Çaresiz" },
+        { situation: "Biri açıkça yanında durdu", feeling: "Güvende" },
+      ],
+    },
+  },
+
+  // ---------------- Öğretmen / veli (yaş grubu yok) ----------------
   {
     kind: "teacher_guide",
     ageGroup: null,
     title: "Sınıf Sözleşmesi Etkinliği",
     summary: "Dönem başı 40 dakikalık sınıf kuralları etkinliği.",
     order: 1,
+    durationMin: 40,
     body: {
       duration: "40 dk",
       materials: ["Büyük kağıt", "Kalem"],
@@ -111,6 +275,7 @@ export const seedContent: ContentInsert[] = [
     title: "1. Hafta: Zorbalık nedir?",
     summary: "Tanım, türler ve şaka ile zorbalık arasındaki fark.",
     order: 1,
+    durationMin: 40,
     body: {
       week: 1,
       objectives: ["Zorbalığın üç özelliğini sayabilir", "Şaka ile zorbalığı ayırt edebilir"],
@@ -123,6 +288,7 @@ export const seedContent: ContentInsert[] = [
     title: "Çocuğum zorbalığa maruz kalıyor olabilir mi?",
     summary: "Evde fark edilebilecek belirtiler.",
     order: 1,
+    durationMin: 5,
     body: {
       signs: [
         "Okula gitmek istememe, sabah karın ağrısı",

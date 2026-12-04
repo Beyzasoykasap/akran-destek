@@ -155,6 +155,7 @@ export const contentItems = pgTable("content_items", {
   title: varchar("title", { length: 160 }).notNull(),
   summary: text("summary"),
   body: jsonb("body").notNull().$type<Record<string, unknown>>(),
+  durationMin: integer("duration_min").notNull().default(5),
   order: integer("order").notNull().default(0),
   createdAt: ts(),
 });
@@ -164,8 +165,12 @@ export const studentProgress = pgTable(
   {
     studentId: uuid("student_id").notNull().references(() => students.userId, { onDelete: "cascade" }),
     contentId: uuid("content_id").notNull().references(() => contentItems.id, { onDelete: "cascade" }),
-    completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Hikâyede sayfa, senaryoda düğüm sayısı, oyunda eşleşme sayısı */
+    position: integer("position").notNull().default(0),
+    /** NULL = devam ediyor */
+    completedAt: timestamp("completed_at", { withTimezone: true }),
     choices: jsonb("choices").$type<Record<string, unknown>>(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.studentId, t.contentId] })],
 );
