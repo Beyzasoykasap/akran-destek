@@ -12,7 +12,7 @@ function TabIcon({ icon: Icon, focused }: { icon: typeof Home; focused: boolean 
   );
 }
 
-export function AppTabs({ screens }: { screens: { name: string; title: string; icon: typeof Home }[] }) {
+export function AppTabs({ screens, badges = {} }: { screens: { name: string; title: string; icon: typeof Home }[]; badges?: Record<string, number> }) {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -36,7 +36,16 @@ export function AppTabs({ screens }: { screens: { name: string; title: string; i
       }}
     >
       {screens.map((s) => (
-        <Tabs.Screen key={s.name} name={s.name} options={{ title: s.title, tabBarIcon: ({ focused }) => <TabIcon icon={s.icon} focused={focused} /> }} />
+        <Tabs.Screen
+          key={s.name}
+          name={s.name}
+          options={{
+            title: s.title,
+            tabBarIcon: ({ focused }) => <TabIcon icon={s.icon} focused={focused} />,
+            tabBarBadge: badges[s.name] ? badges[s.name] : undefined,
+            tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.ink, fontFamily: font.semibold, fontSize: 12 },
+          }}
+        />
       ))}
     </Tabs>
   );

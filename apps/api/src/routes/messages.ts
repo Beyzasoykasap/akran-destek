@@ -3,12 +3,57 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db/client";
 import { messages, users } from "../db/schema";
-import { requireAuth, requireRole } from "../lib/auth";
+import jwt from "jsonwebtoken";
+import { env } from "../env";
+import { requireAuth, requireRole, type AccessPayload } from "../lib/auth";
 import { badRequest, notFound } from "../lib/errors";
 import { parseBody } from "../lib/validate";
 
 export const messagesRouter = Router();
+
+/** Basit yayın: kullanıcı id → açık SSE bağlantıları */
+const listeners = new Map<string, Set<(evt: string, data: unknown) => void>>();
+export function notifyUser(userId: string, evt: string, data: unknown) {
+  listeners.get(userId)?.forEach((fn) => fn(evt, data));
+}
+
+/**
+ * SSE: ?token=<access> (EventSource header gönderemez). Olaylar: message (yeni gelen mesaj), ping.
+ * Prototipte tek süreç; çok sunuculu kurulumda pub/sub gerekir.
+ */
+messagesRouter.get("/stream", (req, res) => {
+  let user: AccessPayload;
+  try {
+    user = jwt.verify(String(req.query.token ?? ""), env.JWT_ACCESS_SECRET) as AccessPayload;
+  } catch {
+    return res.status(401).end();
+  }
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+  res.write("event: ready\ndata: {}\n\n");
+  const send = (evt: string, data: unknown) => res.write(`event: ${evt}\ndata: ${JSON.stringify(data)}\n\n`);
+  if (!listeners.has(user.id)) listeners.set(user.id, new Set());
+  listeners.get(user.id)!.add(send);
+  const ping = setInterval(() => res.write(": ping\n\n"), 25_000);
+  req.on("close", () => {
+    clearInterval(ping);
+    listeners.get(user.id)?.delete(send);
+  });
+});
+
 messagesRouter.use(requireAuth);
+
+/** Okunmamış gelen mesaj sayısı (tab rozeti) */
+messagesRouter.get("/unread", requireRole("parent", "counselor"), async (req, res, next) => {
+  try {
+    const [{ n }] = await db
+      .select({ n: dsql<number>`count(*)` })
+      .from(messages)
+      .where(and(eq(messages.toUserId, req.user!.id), isNull(messages.readAt)));
+    res.json({ unread: Number(n) });
+  } catch (e) {
+    next(e);
+  }
+});
 
 /** Okulun PDR uzmanı (ilk kayıtlı) */
 async function counselorOf(schoolId: string) {
@@ -65,6 +110,7 @@ messagesRouter.post("/", requireRole("parent", "counselor"), async (req, res, ne
       .insert(messages)
       .values({ schoolId: req.user!.schoolId, fromUserId: req.user!.id, toUserId, body: input.body })
       .returning();
+    notifyUser(toUserId, "message", { id: m.id, body: m.body, mine: false, createdAt: m.createdAt, readAt: null, fromUserId: req.user!.id });
     res.status(201).json({ id: m.id, body: m.body, mine: true, createdAt: m.createdAt, readAt: null });
   } catch (e) {
     next(e);

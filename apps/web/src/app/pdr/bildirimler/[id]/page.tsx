@@ -48,20 +48,20 @@ export default function ReportDetailPage() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Bildirim</h2>
-      <Card className="space-y-2 text-sm">
+      <h2 className="text-title">Bildirim</h2>
+      <Card className="space-y-2 text-body">
         <div className="flex flex-wrap items-center gap-2">
           <Badge>{r.class.name}</Badge>
           <Badge>{LABELS.reportType[r.type]}</Badge>
           <Badge>{LABELS.reportStatus[r.status]}</Badge>
           <Badge>{r.channel === "app" ? "Mobil" : "Web"}</Badge>
-          <span className="ml-auto text-slate-400">{fmtDate(r.createdAt)}</span>
+          <span className="ml-auto text-ink-2">{fmtDate(r.createdAt)}</span>
         </div>
         <p>
-          <span className="text-slate-500">Bildiren: </span>
-          {r.isAnonymous ? <span className="text-slate-400">Anonim — kimlik kaydedilmedi</span> : r.reporter?.displayName}
+          <span className="text-ink-2">Bildiren: </span>
+          {r.isAnonymous ? <span className="text-ink-2">Anonim — kimlik kaydedilmedi</span> : r.reporter?.displayName}
         </p>
-        <p className="whitespace-pre-wrap rounded bg-slate-50 p-3">{r.description}</p>
+        <p className="whitespace-pre-wrap rounded bg-bg p-3">{r.description}</p>
         {r.status === "new" && (
           <Button variant="secondary" onClick={() => setStatus("in_review")}>
             İncelemeye al
@@ -85,7 +85,7 @@ export default function ReportDetailPage() {
                 ))}
               </select>
             </Field>
-            {!r.isAnonymous && r.reporter && <p className="text-sm text-slate-500">{r.reporter.displayName} vakaya "mağdur" olarak eklenecek.</p>}
+            {!r.isAnonymous && r.reporter && <p className="text-body text-ink-2">{r.reporter.displayName} vakaya "mağdur" olarak eklenecek.</p>}
             <ErrorText>{error}</ErrorText>
             <div className="flex gap-2">
               <Button type="submit" disabled={busy}>

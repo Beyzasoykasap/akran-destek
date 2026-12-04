@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Image as ImageIcon, X } from "lucide-react-native";
 import { BigCircle, Btn, Input, Progress } from "@/components/ds";
+import { Scene } from "@/components/scene";
 import { FlowBar, FlowScreen, IconBtn } from "@/components/shell";
 import { saveProgress, type ContentDetail, type StoryBody } from "@/lib/content";
 import { colors, radius, space, text } from "@/lib/theme";
@@ -116,10 +117,16 @@ export function StoryPlayer({ item, nextId }: { item: ContentDetail; nextId?: st
       }
     >
       <View style={{ gap: space[6] }}>
-        <View style={{ height: 176, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center", gap: space[2] }}>
-          <ImageIcon size={32} color={colors.primaryText} strokeWidth={1.5} />
-          <Text style={text.onSoft}>{p.imageHint ?? "Görsel alanı"}</Text>
-        </View>
+        {p.scene ? (
+          <View style={{ height: 176, borderRadius: radius.md, overflow: "hidden" }}>
+            <Scene id={p.scene} />
+          </View>
+        ) : (
+          <View style={{ height: 176, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center", gap: space[2] }}>
+            <ImageIcon size={32} color={colors.primaryText} strokeWidth={1.5} />
+            <Text style={text.onSoft}>{p.imageHint ?? "Görsel alanı"}</Text>
+          </View>
+        )}
         <Text style={[text.body, { fontSize: 18, lineHeight: 28 }]}>{p.text}</Text>
       </View>
     </FlowScreen>

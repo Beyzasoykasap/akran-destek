@@ -29,7 +29,7 @@ export default function Messages() {
   useFocusEffect(
     useCallback(() => {
       void load();
-      const t = setInterval(load, 10_000);
+      const t = setInterval(load, 5_000);
       return () => clearInterval(t);
     }, [load]),
   );

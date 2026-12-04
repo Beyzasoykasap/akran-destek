@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Image as ImageIcon, X } from "lucide-react";
 import { Btn, LinkBtn, Progress, textareaCls } from "@/components/ds";
+import { Scene } from "@/components/scene";
 import { FlowBar, IconLinkBtn, StudentShell } from "@/components/student-shell";
 import { saveProgress, type ContentDetail, type StoryBody } from "@/lib/content";
 
@@ -112,10 +113,14 @@ export function StoryPlayer({ item, nextId }: { item: ContentDetail; nextId?: st
         <Progress value={page + 1} total={total} />
       </FlowBar>
       <div className="mx-auto flex max-w-[600px] flex-col gap-6">
-        <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-md bg-primary-soft text-primary-text">
-          <ImageIcon className="h-8 w-8" strokeWidth={1.5} />
-          <span className="text-body">{p.imageHint ?? "Görsel alanı"}</span>
-        </div>
+        {p.scene ? (
+          <Scene id={p.scene} className="h-44 w-full rounded-md" />
+        ) : (
+          <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-md bg-primary-soft text-primary-text">
+            <ImageIcon className="h-8 w-8" strokeWidth={1.5} />
+            <span className="text-body">{p.imageHint ?? "Görsel alanı"}</span>
+          </div>
+        )}
         <p className="text-body-lg font-normal leading-7 text-ink">{p.text}</p>
         <div className="flex gap-3">
           <button

@@ -54,3 +54,23 @@ describe("yönetim", () => {
     expect((await request(app).get("/admin/overview").set(auth(counselor))).status).toBe(403);
   });
 });
+
+describe("okul kaydı", () => {
+  it("yeni okul ve yönetici oluşturur; kodlar üretilir; yönetici sınıf ekleyip öğrenci kaydı mümkün olur", async () => {
+    const email = `mudur-${Date.now()}@yeniokul.k12.tr`;
+    const reg = await request(app).post("/auth/register/school").send({ schoolName: "Test Ortaokulu", displayName: "Test Müdür", email, password: "123456" });
+    expect(reg.status).toBe(201);
+    expect(reg.body.user.role).toBe("admin");
+    const t = reg.body.accessToken;
+    const ov = await request(app).get("/admin/overview").set(auth(t));
+    expect(ov.body.school.name).toBe("Test Ortaokulu");
+    expect(ov.body.school.code).toHaveLength(8);
+    expect(ov.body.classes).toHaveLength(0);
+    const c = await request(app).post("/admin/classes").set(auth(t)).send({ name: "6-A", gradeLevel: 6 });
+    const st = await request(app).post("/auth/register/student").send({ schoolCode: ov.body.school.code, classCode: c.body.code, displayName: "Yeni", email: `o-${Date.now()}@yeniokul.k12.tr`, password: "123456" });
+    expect(st.status).toBe(201);
+    // Diğer okulun verisi görünmez
+    const stats = await request(app).get("/stats/overview").set(auth(t));
+    expect(stats.body.reports.total).toBe(0);
+  });
+});

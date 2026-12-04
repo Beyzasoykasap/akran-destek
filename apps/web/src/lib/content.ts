@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { ContentKind } from "@akran/shared";
+import type { ContentKind, SceneId } from "@akran/shared";
 import { api, post } from "./api";
 
 export type ContentListItem = {
@@ -16,7 +16,7 @@ export type ContentListItem = {
   updatedAt: string | null;
 };
 
-export type StoryBody = { pages: { text: string; imageHint?: string }[]; questions: { id: string; text: string }[] };
+export type StoryBody = { pages: { text: string; scene?: SceneId; imageHint?: string }[]; questions: { id: string; text: string }[] };
 export type ScenarioNode = { text: string; choices?: { text: string; next: string }[]; lesson?: string };
 export type ScenarioBody = { start: string; nodes: Record<string, ScenarioNode> };
 export type GameBody = { intro?: string; pairs: { situation: string; feeling: string }[] };

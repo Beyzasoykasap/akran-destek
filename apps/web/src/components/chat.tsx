@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck, MessageCircle, Send } from "lucide-react";
-import { api, post } from "@/lib/api";
+import { API_URL, api, loadAuth, post } from "@/lib/api";
 import type { Message, Thread } from "@/lib/parent";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -31,8 +31,25 @@ export function Chat({ withId, emptyTitle = "Henüz mesaj yok", emptyText = "Sor
 
   useEffect(() => {
     void load();
-    const t = setInterval(load, 10_000);
-    return () => clearInterval(t);
+    // SSE: karşı taraftan mesaj gelince anında ekle; bağlantı yoksa 30 sn'de bir yenile
+    const token = loadAuth()?.accessToken;
+    let es: EventSource | null = null;
+    if (token && typeof EventSource !== "undefined") {
+      es = new EventSource(`${API_URL}/messages/stream?token=${encodeURIComponent(token)}`);
+      es.addEventListener("message", (e) => {
+        const m = JSON.parse((e as MessageEvent).data) as Message & { fromUserId: string };
+        setThread((t) => {
+          if (!t || !t.with || m.fromUserId !== t.with.id || t.messages.some((x) => x.id === m.id)) return t;
+          return { ...t, messages: [...t.messages, m] };
+        });
+        void load(); // okundu işaretle ve senkronla
+      });
+    }
+    const t = setInterval(load, 30_000);
+    return () => {
+      clearInterval(t);
+      es?.close();
+    };
   }, [load]);
 
   useEffect(() => {

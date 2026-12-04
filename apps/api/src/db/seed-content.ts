@@ -1,3 +1,4 @@
+import type { SceneId } from "@akran/shared";
 import type { contentItems } from "./schema";
 
 type ContentInsert = typeof contentItems.$inferInsert;
@@ -5,7 +6,7 @@ type ContentInsert = typeof contentItems.$inferInsert;
 /**
  * Örnek içerik. Tamamı kurgusaldır; gerçek bir rehberlik materyali değildir.
  * Yapılar:
- *   story    { pages: [{ text, imageHint? }], questions: [{ id, text }] }
+ *   story    { pages: [{ text, scene? }], questions: [{ id, text }] }  — scene: packages/shared/scenes.ts
  *   scenario { start, nodes: { [id]: { text, choices?: [{ text, next }], outcome?, lesson? } } }
  *   game     { intro, pairs: [{ situation, feeling }] }
  */
@@ -15,7 +16,7 @@ const story = (
   order: number,
   title: string,
   summary: string,
-  pages: { text: string; imageHint?: string }[],
+  pages: { text: string; scene?: SceneId }[],
   questions: { id: string; text: string }[],
 ): ContentInsert => ({
   kind: "story",
@@ -35,11 +36,11 @@ export const seedContent: ContentInsert[] = [
     "Koridordaki Ses",
     "Teneffüste duyduğun bir ses seni düşündürür.",
     [
-      { text: "Cansu sabah okula erken geldi. Sınıfın kapısında Mert'i gördü. Mert çantasına sarılmış, kimseye bakmadan duruyordu.", imageHint: "Okul koridoru, sabah ışığı" },
-      { text: "Teneffüste koridordan bir ses geldi: \"Yine mi sen? Çekil oradan.\" Birkaç kişi güldü. Cansu sesin geldiği yöne baktı." },
-      { text: "Mert duvara yaslanmış, yere bakıyordu. Yanındakiler çantasını çekiştiriyordu. Kimse bir şey demiyordu." },
-      { text: "Cansu bir an durdu. İçinden \"bana ne\" diyen bir ses vardı. Bir de \"bu doğru değil\" diyen." },
-      { text: "Mert'in yanına yürüdü. \"Gel, sınıfa gidelim,\" dedi. Mert şaşırdı; sonra çantasını aldı ve birlikte yürüdüler." },
+      { scene: "corridor", text: "Cansu sabah okula erken geldi. Sınıfın kapısında Mert'i gördü. Mert çantasına sarılmış, kimseye bakmadan duruyordu." },
+      { scene: "corridor", text: "Teneffüste koridordan bir ses geldi: \"Yine mi sen? Çekil oradan.\" Birkaç kişi güldü. Cansu sesin geldiği yöne baktı." },
+      { scene: "group", text: "Mert duvara yaslanmış, yere bakıyordu. Yanındakiler çantasını çekiştiriyordu. Kimse bir şey demiyordu." },
+      { scene: "corridor", text: "Cansu bir an durdu. İçinden \"bana ne\" diyen bir ses vardı. Bir de \"bu doğru değil\" diyen." },
+      { scene: "support", text: "Mert'in yanına yürüdü. \"Gel, sınıfa gidelim,\" dedi. Mert şaşırdı; sonra çantasını aldı ve birlikte yürüdüler." },
     ],
     [
       { id: "q1", text: "Mert o anda ne hissetmiş olabilir?" },
@@ -52,10 +53,10 @@ export const seedContent: ContentInsert[] = [
     "Grup Sohbeti",
     "Bir mesaj herkesin telefonunda dolaşıyor.",
     [
-      { text: "Akşam sınıf grubuna bir fotoğraf düştü. Elif'in beden dersinde düştüğü an. Altına yüzlerce gülen yüz geldi." },
-      { text: "Elif telefonuna baktı, sonra kapattı. Ertesi sabah okula gitmek istemedi." },
-      { text: "Can fotoğrafı gördü. O da gülmüştü ilk başta. Sonra Elif'in sabah sessizliğini fark etti." },
-      { text: "Gruba yazdı: \"Bunu silelim. Hoş değil.\" İki kişi daha aynı şeyi yazdı. Fotoğraf silindi." },
+      { scene: "phone", text: "Akşam sınıf grubuna bir fotoğraf düştü. Elif'in beden dersinde düştüğü an. Altına yüzlerce gülen yüz geldi." },
+      { scene: "phone", text: "Elif telefonuna baktı, sonra kapattı. Ertesi sabah okula gitmek istemedi." },
+      { scene: "classroom", text: "Can fotoğrafı gördü. O da gülmüştü ilk başta. Sonra Elif'in sabah sessizliğini fark etti." },
+      { scene: "phone", text: "Gruba yazdı: \"Bunu silelim. Hoş değil.\" İki kişi daha aynı şeyi yazdı. Fotoğraf silindi." },
     ],
     [
       { id: "q1", text: "Can'ın mesajı neyi değiştirdi?" },
@@ -68,10 +69,10 @@ export const seedContent: ContentInsert[] = [
     "Servis Durağı",
     "Sabah servisinde bir arkadaşın susuyor.",
     [
-      { text: "Serviste her sabah aynı koltuğa oturan Deniz, bu hafta hiç konuşmuyordu." },
-      { text: "Arka sırada oturan iki kişi her gün ona bir lakap takıyor, Deniz duymazdan geliyordu." },
-      { text: "Zeynep bir sabah Deniz'in yanına oturdu. Hiçbir şey sormadı, sadece kulaklığının bir tekini uzattı." },
-      { text: "Deniz gülümsedi. O gün serviste ilk kez biriyle konuştu." },
+      { scene: "bus", text: "Serviste her sabah aynı koltuğa oturan Deniz, bu hafta hiç konuşmuyordu." },
+      { scene: "bus", text: "Arka sırada oturan iki kişi her gün ona bir lakap takıyor, Deniz duymazdan geliyordu." },
+      { scene: "bus", text: "Zeynep bir sabah Deniz'in yanına oturdu. Hiçbir şey sormadı, sadece kulaklığının bir tekini uzattı." },
+      { scene: "support", text: "Deniz gülümsedi. O gün serviste ilk kez biriyle konuştu." },
     ],
     [
       { id: "q1", text: "Zeynep'in yaptığı neden önemliydi?" },
@@ -179,11 +180,11 @@ export const seedContent: ContentInsert[] = [
     "Grup Sohbeti",
     "Gece yarısı düşen bir ekran görüntüsü.",
     [
-      { text: "Gece yarısı sınıf grubuna Selin'in özel bir mesajının ekran görüntüsü düştü. Kim attığı belli değildi." },
-      { text: "Dakikalar içinde onlarca emoji ve yorum geldi. Selin telefonuna baktı, sonra sabaha kadar uyuyamadı." },
-      { text: "Ertesi gün Kerem gruba yazdı: \"Bunu silin. Komik değil.\" Birkaç kişi bu kez onu hedef aldı." },
-      { text: "Ama iki kişi daha Kerem'e katıldı. Yorumlar durdu. Ekran görüntüsü silindi." },
-      { text: "Selin o gün okula geldi. Kerem'e bir şey demedi; sadece yanına oturdu." },
+      { scene: "phone", text: "Gece yarısı sınıf grubuna Selin'in özel bir mesajının ekran görüntüsü düştü. Kim attığı belli değildi." },
+      { scene: "phone", text: "Dakikalar içinde onlarca emoji ve yorum geldi. Selin telefonuna baktı, sonra sabaha kadar uyuyamadı." },
+      { scene: "classroom", text: "Ertesi gün Kerem gruba yazdı: \"Bunu silin. Komik değil.\" Birkaç kişi bu kez onu hedef aldı." },
+      { scene: "phone", text: "Ama iki kişi daha Kerem'e katıldı. Yorumlar durdu. Ekran görüntüsü silindi." },
+      { scene: "support", text: "Selin o gün okula geldi. Kerem'e bir şey demedi; sadece yanına oturdu." },
     ],
     [
       { id: "q1", text: "Kerem'in mesajı grubu nasıl değiştirdi?" },
@@ -196,10 +197,10 @@ export const seedContent: ContentInsert[] = [
     "Sessiz Koridor",
     "Herkes biliyor, kimse konuşmuyor.",
     [
-      { text: "Okulda herkes Ege'nin durumunu biliyordu. Dolabına yazılan yazıları, sosyal medyada açılan sahte hesabı." },
-      { text: "Ege her gün geliyordu. Kimseyle konuşmuyor, teneffüsleri kütüphanede geçiriyordu." },
-      { text: "Derya bir gün kütüphanede Ege'nin karşısına oturdu. \"PDR'a gittin mi?\" diye sordu. Ege başını salladı: hayır." },
-      { text: "\"İstersen birlikte gideriz,\" dedi Derya. Ertesi gün gittiler." },
+      { scene: "corridor", text: "Okulda herkes Ege'nin durumunu biliyordu. Dolabına yazılan yazıları, sosyal medyada açılan sahte hesabı." },
+      { scene: "library", text: "Ege her gün geliyordu. Kimseyle konuşmuyor, teneffüsleri kütüphanede geçiriyordu." },
+      { scene: "library", text: "Derya bir gün kütüphanede Ege'nin karşısına oturdu. \"PDR'a gittin mi?\" diye sordu. Ege başını salladı: hayır." },
+      { scene: "support", text: "\"İstersen birlikte gideriz,\" dedi Derya. Ertesi gün gittiler." },
     ],
     [
       { id: "q1", text: "Ege neden tek başına yardım istemiyor olabilir?" },

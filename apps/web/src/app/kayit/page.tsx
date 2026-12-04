@@ -8,13 +8,13 @@ import { Btn, Field, WarnPanel, inputCls } from "@/components/ds";
 import { post } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-type Kind = "student" | "parent" | "staff";
+type Kind = "student" | "parent" | "staff" | "school";
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 export default function RegisterPage() {
   const { signIn } = useAuth();
   const [kind, setKind] = useState<Kind>("student");
-  const [form, setForm] = useState({ schoolCode: "", classCode: "", parentLinkCode: "", staffCode: "", role: "counselor", displayName: "", email: "", password: "" });
+  const [form, setForm] = useState({ schoolCode: "", classCode: "", parentLinkCode: "", staffCode: "", role: "counselor", schoolName: "", displayName: "", email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +30,9 @@ export default function RegisterPage() {
         ? { ...base, schoolCode: form.schoolCode.replace(/-/g, ""), classCode: form.classCode.replace(/-/g, "") }
         : kind === "parent"
           ? { ...base, parentLinkCode: form.parentLinkCode.replace(/-/g, "") }
-          : { ...base, staffCode: form.staffCode, role: form.role };
+          : kind === "staff"
+            ? { ...base, staffCode: form.staffCode, role: form.role }
+            : { ...base, schoolName: form.schoolName };
     try {
       signIn(await post<TokenPair>(`/auth/register/${kind}`, body));
     } catch (err) {
@@ -43,6 +45,7 @@ export default function RegisterPage() {
     { k: "student", label: "Öğrenci" },
     { k: "parent", label: "Veli" },
     { k: "staff", label: "Personel" },
+    { k: "school", label: "Okul yöneticisi" },
   ];
 
   return (
@@ -53,7 +56,7 @@ export default function RegisterPage() {
         </Link>
         <h1 className="text-display text-ink">Kayıt ol</h1>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {tabs.map((t) => (
             <button
               key={t.k}
@@ -80,6 +83,11 @@ export default function RegisterPage() {
           {kind === "parent" && (
             <Field label="Veli bağlantı kodu" hint="Çocuğunun profilinde yazan kod.">
               <input className={inputCls} placeholder="Örn. KX7-4PM" value={form.parentLinkCode} onChange={set("parentLinkCode")} required />
+            </Field>
+          )}
+          {kind === "school" && (
+            <Field label="Okul adı" hint="Okulunuzu sisteme ilk kez siz kaydediyorsunuz; davet kodları otomatik üretilir.">
+              <input className={inputCls} placeholder="Örn. Cumhuriyet Ortaokulu" value={form.schoolName} onChange={set("schoolName")} required minLength={3} />
             </Field>
           )}
           {kind === "staff" && (

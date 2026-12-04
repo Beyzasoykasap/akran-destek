@@ -20,23 +20,23 @@ export default function TeacherHome() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Etkinlik rehberleri</h2>
+        <h2 className="text-title">Etkinlik rehberleri</h2>
         {guides.map((g) => (
           <Card key={g.id}>
             <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(open === g.id ? null : g.id)}>
               <div>
                 <p className="font-medium">{g.title}</p>
-                <p className="text-sm text-slate-500">
+                <p className="text-body text-ink-2">
                   {g.summary} · {g.body.duration ?? `${g.durationMin} dk`}
                 </p>
               </div>
-              <span className="text-slate-400">{open === g.id ? "−" : "+"}</span>
+              <span className="text-ink-2">{open === g.id ? "−" : "+"}</span>
             </button>
             {open === g.id && (
-              <div className="mt-3 space-y-2 border-t pt-3 text-sm">
+              <div className="mt-3 space-y-2 border-t border-line pt-3 text-body">
                 {g.body.materials && (
                   <p>
-                    <span className="text-slate-500">Malzeme:</span> {g.body.materials.join(", ")}
+                    <span className="text-ink-2">Malzeme:</span> {g.body.materials.join(", ")}
                   </p>
                 )}
                 <ol className="list-decimal space-y-1 pl-5">{g.body.steps?.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -47,12 +47,12 @@ export default function TeacherHome() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Haftalık ders planları</h2>
+        <h2 className="text-title">Haftalık ders planları</h2>
         {plans.map((p) => (
           <Card key={p.id}>
             <p className="font-medium">{p.title}</p>
-            <p className="text-sm text-slate-500">{p.summary}</p>
-            <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+            <p className="text-body text-ink-2">{p.summary}</p>
+            <div className="mt-3 grid gap-3 text-body md:grid-cols-2">
               <div>
                 <p className="mb-1 font-medium">Kazanımlar</p>
                 <ul className="list-disc space-y-1 pl-5">{p.body.objectives.map((o) => <li key={o}>{o}</li>)}</ul>

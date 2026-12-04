@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LABELS } from "@akran/shared";
-import { Badge, Card, RiskBadge, fmtDate } from "@/components/ui";
+import { Badge, Card, RiskBadge, fmtDate, tableCls } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { CaseRow } from "@/lib/types";
 
@@ -15,13 +15,13 @@ export default function CasesPage() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Vakalar</h2>
+      <h2 className="text-title">Vakalar</h2>
       <Card>
         {rows.length === 0 ? (
-          <p className="text-sm text-slate-500">Vaka yok.</p>
+          <p className="text-body text-ink-2">Vaka yok.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-slate-500">
+          <table className={tableCls}>
+            <thead>
               <tr>
                 <th className="py-1">Başlık</th>
                 <th>Risk</th>
@@ -31,9 +31,9 @@ export default function CasesPage() {
                 <th>Açılış</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-line divide-line">
               {rows.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
+                <tr key={c.id} className="hover:bg-bg">
                   <td className="py-2">
                     <Link href={`/pdr/vakalar/${c.id}`} className="underline">
                       {c.title}
@@ -47,7 +47,7 @@ export default function CasesPage() {
                   </td>
                   <td>{c.studentCount}</td>
                   <td>{c.counselor.displayName}</td>
-                  <td className="text-slate-500">{fmtDate(c.openedAt)}</td>
+                  <td className="text-ink-2">{fmtDate(c.openedAt)}</td>
                 </tr>
               ))}
             </tbody>

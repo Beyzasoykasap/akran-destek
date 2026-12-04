@@ -67,6 +67,8 @@ Tüm şifreler `123456`.
 | student | ogrenci1..5@demo.okul |
 | parent | veli1@demo.okul, veli4@demo.okul |
 
+Yeni okul kaydı: `/kayit` → "Okul yöneticisi" sekmesi (okul + yönetici oluşturur, kodlar otomatik).
+
 Kayıt kodları: okul `DEMO2026`, sınıf `SINIF7B` / `SINIF10A`, personel `DEMOSTAFF`, veli bağlantı `VELI0001..VELI0005`.
 
 ## Anonimlik
@@ -77,6 +79,11 @@ Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca 
 
 Öğrenci ve veli ekranları Claude Design ile tasarlandı. Token'lar `packages/shared/src/theme.ts` içinde; web Tailwind config'i oradan beslenir. Bileşenler `apps/web/src/components/ds.tsx`.
 
+## Belgeler
+
+- `docs/demo-senaryosu.md` — sunum akışı
+- `docs/gizlilik-notu.md` — KVKK / veri işleme taslağı (hukuki inceleme gerekir)
+
 ## Fazlar
 
 - [x] Faz 0 — İskelet, şema, seed
@@ -85,3 +92,4 @@ Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca 
 - [x] Faz 3 — Mobil (Expo): öğrenci akışı
 - [x] Faz 4 — Veli (web + mobil), öğretmen (rehberler, nabız anketi), veli ↔ PDR mesajlaşma
 - [x] Faz 5 — PDR dashboard grafikleri, yönetim ekranı, mobil anket kartı, demo senaryosu (`docs/demo-senaryosu.md`)
+- [x] Sunum sonrası — hikâye illüstrasyonları, panellerin tasarım sistemine geçişi, okul kaydı (onboarding), mesajlaşmada SSE + okunmamış rozetleri, gizlilik notu

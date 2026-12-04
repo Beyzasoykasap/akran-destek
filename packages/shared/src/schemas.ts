@@ -46,6 +46,15 @@ export const registerStaffSchema = z.object({
 });
 export type RegisterStaffInput = z.infer<typeof registerStaffSchema>;
 
+/** Okul kaydı: yeni okul + ilk yönetici hesabı (onboarding) */
+export const registerSchoolSchema = z.object({
+  schoolName: z.string().min(3).max(160),
+  displayName: z.string().min(2).max(60),
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+export type RegisterSchoolInput = z.infer<typeof registerSchoolSchema>;
+
 export const authUserSchema = z.object({
   id: z.string().uuid(),
   schoolId: z.string().uuid(),

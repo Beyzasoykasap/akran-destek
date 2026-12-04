@@ -32,16 +32,16 @@ export default function CounselorDashboard() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Panel</h2>
+      <h2 className="text-title">Panel</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
-          <p className="text-sm text-slate-500">Yeni bildirim</p>
-          <p className="text-3xl font-semibold">{newReports.length}</p>
+          <p className="text-body text-ink-2">Yeni bildirim</p>
+          <p className="text-display">{newReports.length}</p>
         </Card>
         <Card>
-          <p className="text-sm text-slate-500">Açık vaka</p>
-          <p className="text-3xl font-semibold">{open.length}</p>
-          <p className="mt-1 flex flex-wrap gap-1 text-xs">
+          <p className="text-body text-ink-2">Açık vaka</p>
+          <p className="text-display">{open.length}</p>
+          <p className="mt-1 flex flex-wrap gap-1 text-[14px]">
             {Object.entries(byRisk).map(([k, v]) => (
               <span key={k}>
                 {LABELS.riskLevel[k as keyof typeof LABELS.riskLevel]}: {v}
@@ -50,10 +50,10 @@ export default function CounselorDashboard() {
           </p>
         </Card>
         <Card>
-          <p className="text-sm text-slate-500">Bugünkü / geciken takip</p>
-          <p className="text-3xl font-semibold">{due.length}</p>
+          <p className="text-body text-ink-2">Bugünkü / geciken takip</p>
+          <p className="text-display">{due.length}</p>
           {stats?.cases.avgCloseDays !== null && stats?.cases.avgCloseDays !== undefined && (
-            <p className="mt-1 text-xs text-slate-500">Ort. vaka kapanış süresi: {stats.cases.avgCloseDays} gün</p>
+            <p className="mt-1 text-[14px] text-ink-2">Ort. vaka kapanış süresi: {stats.cases.avgCloseDays} gün</p>
           )}
         </Card>
       </div>
@@ -63,7 +63,7 @@ export default function CounselorDashboard() {
           <Card className="md:col-span-2">
             <div className="mb-2 flex items-baseline justify-between">
               <p className="font-medium">Son {stats.days} gün bildirimler</p>
-              <p className="text-sm text-slate-500">
+              <p className="text-body text-ink-2">
                 {stats.reports.total} bildirim · {stats.reports.anonymous} anonim · {stats.reports.byChannel.app} mobil / {stats.reports.byChannel.web} web
               </p>
             </div>
@@ -87,9 +87,9 @@ export default function CounselorDashboard() {
           <p className="font-medium">Takip hatırlatıcıları</p>
         </div>
         {due.length === 0 ? (
-          <p className="text-sm text-slate-500">Bugün için bekleyen takip yok.</p>
+          <p className="text-body text-ink-2">Bugün için bekleyen takip yok.</p>
         ) : (
-          <ul className="divide-y text-sm">
+          <ul className="divide-y divide-line text-body">
             {due.map((f) => (
               <li key={f.id} className="flex items-center justify-between py-2">
                 <div>
@@ -97,7 +97,7 @@ export default function CounselorDashboard() {
                     {f.caseTitle}
                   </Link>{" "}
                   <RiskBadge level={f.riskLevel} />
-                  <p className="text-slate-500">
+                  <p className="text-ink-2">
                     {fmtDate(f.dueAt)} · {f.note}
                   </p>
                 </div>
@@ -113,21 +113,21 @@ export default function CounselorDashboard() {
       <Card>
         <div className="mb-2 flex items-center justify-between">
           <p className="font-medium">Yeni bildirimler</p>
-          <Link href="/pdr/bildirimler" className="text-sm underline">
+          <Link href="/pdr/bildirimler" className="text-body underline">
             Tümü
           </Link>
         </div>
         {newReports.length === 0 ? (
-          <p className="text-sm text-slate-500">Yeni bildirim yok.</p>
+          <p className="text-body text-ink-2">Yeni bildirim yok.</p>
         ) : (
-          <ul className="divide-y text-sm">
+          <ul className="divide-y divide-line text-body">
             {newReports.slice(0, 5).map((r) => (
               <li key={r.id} className="py-2">
                 <Link href={`/pdr/bildirimler/${r.id}`} className="flex items-center gap-2">
                   <Badge>{r.class.name}</Badge>
                   <span className="font-medium">{LABELS.reportType[r.type]}</span>
-                  <span className="text-slate-500">{r.isAnonymous ? "Anonim" : r.reporter?.displayName}</span>
-                  <span className="ml-auto text-slate-400">{fmtDate(r.createdAt)}</span>
+                  <span className="text-ink-2">{r.isAnonymous ? "Anonim" : r.reporter?.displayName}</span>
+                  <span className="ml-auto text-ink-2">{fmtDate(r.createdAt)}</span>
                 </Link>
               </li>
             ))}

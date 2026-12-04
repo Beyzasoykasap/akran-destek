@@ -50,7 +50,7 @@ export function DailyBars({ data, color = "#1F6F78", height = 140 }: { data: { d
         })}
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 rounded border bg-white px-2 py-1 text-xs shadow-sm">
+        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 rounded-sm border border-line bg-surface px-2 py-1 text-[14px] shadow-sm">
           {fmt(data[hover].date)}: <b>{data[hover].count}</b> bildirim
         </div>
       )}
@@ -65,9 +65,9 @@ export function HBars({ rows, color = "#1F6F78" }: { rows: { label: string; valu
     <ul className="space-y-2">
       {rows.map((r) => (
         <li key={r.label} className="flex items-center gap-3 text-sm" title={`${r.label}: ${r.value}`}>
-          <span className="w-36 shrink-0 truncate text-slate-600">{r.label}</span>
-          <div className="h-3 flex-1 overflow-hidden rounded bg-slate-100">
-            <div className="h-full rounded" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />
+          <span className="w-36 shrink-0 truncate text-ink-2">{r.label}</span>
+          <div className="h-3 flex-1 overflow-hidden rounded-pill bg-line">
+            <div className="h-full rounded-pill" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />
           </div>
           <span className="w-8 text-right tabular-nums">{r.value}</span>
         </li>

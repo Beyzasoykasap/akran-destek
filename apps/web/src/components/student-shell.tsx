@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, CheckCircle2, Compass, Home, LifeBuoy, MessageCircle, User, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useUnread } from "@/lib/unread";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Tab = { href: string; label: string; icon: LucideIcon; exact?: boolean };
+type Tab = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: "unread" };
 
 const STUDENT_TABS: Tab[] = [
   { href: "/ogrenci", label: "Ana Sayfa", icon: Home, exact: true },
@@ -18,7 +19,7 @@ const STUDENT_TABS: Tab[] = [
 const PARENT_TABS: Tab[] = [
   { href: "/veli", label: "Ana Sayfa", icon: Home, exact: true },
   { href: "/veli/rehberler", label: "Rehberler", icon: BookOpen },
-  { href: "/veli/mesajlar", label: "Mesajlar", icon: MessageCircle },
+  { href: "/veli/mesajlar", label: "Mesajlar", icon: MessageCircle, badge: "unread" },
   { href: "/veli/profil", label: "Profil", icon: User },
 ];
 
@@ -47,7 +48,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const unread = useUnread(tabs.some((t) => t.badge === "unread"));
   const isActive = (t: Tab) => (t.exact ? pathname === t.href : pathname.startsWith(t.href));
+  const Badge = ({ t }: { t: Tab }) =>
+    t.badge === "unread" && unread > 0 ? (
+      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-accent px-1 text-[12px] font-semibold text-ink">{unread}</span>
+    ) : null;
 
   return (
     <div className={cx("bg-bg", fullHeight ? "flex h-screen flex-col" : "min-h-screen")}>
@@ -68,7 +74,10 @@ export function AppShell({
                     isActive(t) ? "border-primary text-primary" : "border-transparent text-ink-2 hover:text-ink",
                   )}
                 >
-                  <t.icon className="h-5 w-5" strokeWidth={2} />
+                  <span className="relative">
+                    <t.icon className="h-5 w-5" strokeWidth={2} />
+                    <Badge t={t} />
+                  </span>
                   {t.label}
                 </Link>
               ))}
@@ -115,8 +124,9 @@ export function AppShell({
                 return (
                   <li key={t.href} className="flex-1">
                     <Link href={t.href} className="flex h-full flex-col items-center justify-center gap-0.5 text-body font-semibold">
-                      <span className={cx("flex h-7 w-10 items-center justify-center rounded-pill", active && "bg-primary-soft")}>
+                      <span className={cx("relative flex h-7 w-10 items-center justify-center rounded-pill", active && "bg-primary-soft")}>
                         <t.icon className={cx("h-5 w-5", active ? "text-primary" : "text-ink-2")} strokeWidth={2} />
+                        <Badge t={t} />
                       </span>
                       <span className={cx("text-[14px] leading-4", active ? "text-primary" : "text-ink-2")}>{t.label}</span>
                     </Link>

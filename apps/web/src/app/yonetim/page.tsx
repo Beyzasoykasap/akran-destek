@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LABELS, type Role } from "@akran/shared";
-import { Badge, Button, Card, ErrorText, Field, Shell, fmtDate, inputCls } from "@/components/ui";
+import { Badge, Button, Card, ErrorText, Field, Shell, fmtDate, inputCls, tableCls } from "@/components/ui";
 import { api, post } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth-context";
 
@@ -16,7 +16,7 @@ function Code({ value }: { value: string }) {
   const [ok, setOk] = useState(false);
   return (
     <button
-      className="rounded bg-slate-100 px-2 py-0.5 font-mono text-sm hover:bg-slate-200"
+      className="rounded-sm bg-primary-soft px-2 py-0.5 font-mono text-body hover:bg-primary-soft"
       title="Kopyala"
       onClick={async () => {
         await navigator.clipboard.writeText(value).catch(() => {});
@@ -66,23 +66,23 @@ export default function AdminPage() {
   return (
     <Shell title="" nav={[{ href: "/yonetim", label: "Okul yönetimi" }]}>
       <div className="space-y-6">
-        <h2 className="text-xl font-semibold">{data?.school.name ?? "Okul yönetimi"}</h2>
+        <h2 className="text-title">{data?.school.name ?? "Okul yönetimi"}</h2>
         <ErrorText>{error}</ErrorText>
 
         <div className="grid gap-3 md:grid-cols-3">
           <Card>
-            <p className="text-sm text-slate-500">Öğrenci kayıt kodu (okul)</p>
+            <p className="text-body text-ink-2">Öğrenci kayıt kodu (okul)</p>
             <p className="mt-1">{data ? <Code value={data.school.code} /> : "…"}</p>
-            <p className="mt-2 text-xs text-slate-500">Öğrenci bu kod + sınıf koduyla kaydolur.</p>
+            <p className="mt-2 text-[14px] text-ink-2">Öğrenci bu kod + sınıf koduyla kaydolur.</p>
           </Card>
           <Card>
-            <p className="text-sm text-slate-500">Personel kayıt kodu</p>
+            <p className="text-body text-ink-2">Personel kayıt kodu</p>
             <p className="mt-1">{data ? <Code value={data.school.staffCode} /> : "…"}</p>
-            <p className="mt-2 text-xs text-slate-500">PDR uzmanı ve öğretmenler bu kodla kaydolur.</p>
+            <p className="mt-2 text-[14px] text-ink-2">PDR uzmanı ve öğretmenler bu kodla kaydolur.</p>
           </Card>
           <Card>
-            <p className="text-sm text-slate-500">Kullanıcılar</p>
-            <p className="mt-1 flex flex-wrap gap-1 text-sm">
+            <p className="text-body text-ink-2">Kullanıcılar</p>
+            <p className="mt-1 flex flex-wrap gap-1 text-body">
               {roleCounts.map(([r, n]) => (
                 <Badge key={r}>
                   {LABELS.role[r as Role]}: {n}
@@ -92,12 +92,21 @@ export default function AdminPage() {
           </Card>
         </div>
 
+        {data && data.classes.length === 0 && (
+          <Card className="border-primary-soft bg-primary-soft">
+            <p className="text-title text-primary-text">Hoş geldiniz</p>
+            <p className="mt-1 text-body text-primary-text">
+              Başlamak için: (1) aşağıdan sınıflarınızı ekleyin, (2) personel kodunu PDR uzmanı ve öğretmenlerle paylaşın, (3) öğrenci kayıt kodu + sınıf kodunu öğrencilere dağıtın. Veliler, çocuklarının profilindeki bağlantı koduyla kaydolur.
+            </p>
+          </Card>
+        )}
+
         <Card>
           <div className="mb-3 flex items-center justify-between">
             <p className="font-medium">Sınıflar ve davet kodları</p>
           </div>
-          <table className="w-full text-sm">
-            <thead className="text-left text-slate-500">
+          <table className={tableCls}>
+            <thead>
               <tr>
                 <th className="py-1">Sınıf</th>
                 <th>Kademe</th>
@@ -106,7 +115,7 @@ export default function AdminPage() {
                 <th></th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-line divide-line">
               {data?.classes.map((c) => (
                 <tr key={c.id}>
                   <td className="py-2 font-medium">{c.name}</td>
@@ -116,7 +125,7 @@ export default function AdminPage() {
                     <Code value={c.code} />
                   </td>
                   <td className="text-right">
-                    <button className="text-xs underline" onClick={() => regen(c.id)}>
+                    <button className="text-[14px] underline" onClick={() => regen(c.id)}>
                       Kodu yenile
                     </button>
                   </td>
@@ -124,7 +133,7 @@ export default function AdminPage() {
               ))}
             </tbody>
           </table>
-          <form onSubmit={addClass} className="mt-4 flex flex-wrap items-end gap-2 border-t pt-4">
+          <form onSubmit={addClass} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
             <Field label="Yeni sınıf adı">
               <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="8-C" required />
             </Field>
@@ -144,7 +153,7 @@ export default function AdminPage() {
         <Card>
           <div className="mb-3 flex items-center justify-between">
             <p className="font-medium">Kullanıcı listesi</p>
-            <select className="rounded-md border px-2 py-1 text-sm" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as Role | "")}>
+            <select className="rounded-sm border-2 border-field bg-surface px-2 py-1 text-body" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as Role | "")}>
               <option value="">Tüm roller</option>
               {(Object.keys(LABELS.role) as Role[]).map((r) => (
                 <option key={r} value={r}>
@@ -153,8 +162,8 @@ export default function AdminPage() {
               ))}
             </select>
           </div>
-          <table className="w-full text-sm">
-            <thead className="text-left text-slate-500">
+          <table className={tableCls}>
+            <thead>
               <tr>
                 <th className="py-1">Ad</th>
                 <th>Rol</th>
@@ -163,7 +172,7 @@ export default function AdminPage() {
                 <th>Kayıt</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-line divide-line">
               {users.map((u) => (
                 <tr key={u.id}>
                   <td className="py-2">{u.displayName}</td>
@@ -171,8 +180,8 @@ export default function AdminPage() {
                     <Badge>{LABELS.role[u.role]}</Badge>
                   </td>
                   <td>{u.className ?? "–"}</td>
-                  <td className="text-slate-500">{u.email}</td>
-                  <td className="text-slate-500">{fmtDate(u.createdAt)}</td>
+                  <td className="text-ink-2">{u.email}</td>
+                  <td className="text-ink-2">{fmtDate(u.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

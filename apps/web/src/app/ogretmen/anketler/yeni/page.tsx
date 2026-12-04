@@ -46,7 +46,7 @@ export default function NewSurvey() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h2 className="text-xl font-semibold">Yeni nabız anketi</h2>
+      <h2 className="text-title">Yeni nabız anketi</h2>
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
@@ -67,18 +67,18 @@ export default function NewSurvey() {
             <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} required />
           </Field>
           <div className="space-y-2">
-            <p className="text-sm text-slate-600">Sorular (1 = hiç katılmıyorum … 5 = tamamen katılıyorum)</p>
+            <p className="text-body text-ink-2">Sorular (1 = hiç katılmıyorum … 5 = tamamen katılıyorum)</p>
             {questions.map((q, i) => (
               <div key={q.id} className="flex gap-2">
-                <span className="w-8 shrink-0 pt-2 text-sm text-slate-400">{i + 1}.</span>
+                <span className="w-8 shrink-0 pt-2 text-body text-ink-2">{i + 1}.</span>
                 <input className={inputCls} value={q.text} onChange={(e) => setQ(i, e.target.value)} required minLength={3} />
-                <button type="button" onClick={() => removeQ(i)} className="text-sm text-slate-400 hover:text-red-700" disabled={questions.length <= 1}>
+                <button type="button" onClick={() => removeQ(i)} className="text-body text-ink-2 hover:text-accent" disabled={questions.length <= 1}>
                   Sil
                 </button>
               </div>
             ))}
             {questions.length < 8 && (
-              <button type="button" onClick={addQ} className="text-sm underline">
+              <button type="button" onClick={addQ} className="text-body underline">
                 Soru ekle
               </button>
             )}
@@ -89,7 +89,7 @@ export default function NewSurvey() {
           </Button>
         </form>
       </Card>
-      <p className="text-sm text-slate-500">Öğrenciler ana sayfalarında anketi görür. Cevaplar anonimdir; yalnızca sınıf toplamı görünür.</p>
+      <p className="text-body text-ink-2">Öğrenciler ana sayfalarında anketi görür. Cevaplar anonimdir; yalnızca sınıf toplamı görünür.</p>
     </div>
   );
 }

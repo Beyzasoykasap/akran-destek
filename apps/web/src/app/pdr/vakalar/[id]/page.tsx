@@ -40,10 +40,10 @@ export default function CaseDetailPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-xl font-semibold">{c.title}</h2>
+        <h2 className="text-title">{c.title}</h2>
         <RiskBadge level={c.riskLevel} />
         <Badge>{LABELS.caseStatus[c.status]}</Badge>
-        <span className="ml-auto text-sm text-slate-500">
+        <span className="ml-auto text-body text-ink-2">
           {c.counselor.displayName} · {fmtDate(c.openedAt)}
         </span>
       </div>
@@ -52,12 +52,12 @@ export default function CaseDetailPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="space-y-4 md:col-span-2">
           {c.report && (
-            <Card className="text-sm">
+            <Card className="text-body">
               <p className="mb-1 font-medium">Kaynak bildirim</p>
-              <p className="text-slate-500">
+              <p className="text-ink-2">
                 {LABELS.reportType[c.report.type]} · {c.report.isAnonymous ? "Anonim" : "Kimlikli"} · {fmtDate(c.report.createdAt)}
               </p>
-              <p className="mt-2 whitespace-pre-wrap rounded bg-slate-50 p-3">{c.report.description}</p>
+              <p className="mt-2 whitespace-pre-wrap rounded bg-bg p-3">{c.report.description}</p>
             </Card>
           )}
 
@@ -84,14 +84,14 @@ export default function CaseDetailPage() {
               </div>
             </form>
             {c.notes.length === 0 ? (
-              <p className="text-sm text-slate-500">Henüz not yok.</p>
+              <p className="text-body text-ink-2">Henüz not yok.</p>
             ) : (
-              <ul className="divide-y text-sm">
+              <ul className="divide-y divide-line text-body">
                 {c.notes.map((n) => {
                   const st = c.students.find((s) => s.studentId === n.studentId);
                   return (
                     <li key={n.id} className="py-2">
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[14px] text-ink-2">
                         {n.author.displayName} · {fmtDate(n.createdAt)}
                         {st && <> · {st.displayName} ile görüşme</>}
                       </p>
@@ -105,7 +105,7 @@ export default function CaseDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <Card className="space-y-2 text-sm">
+          <Card className="space-y-2 text-body">
             <p className="font-medium">Durum</p>
             <Field label="Risk seviyesi">
               <select
@@ -135,18 +135,18 @@ export default function CaseDetailPage() {
             </Field>
           </Card>
 
-          <Card className="text-sm">
+          <Card className="text-body">
             <p className="mb-2 font-medium">İlgili öğrenciler</p>
             <ul className="mb-3 space-y-1">
               {c.students.map((s) => (
                 <li key={s.studentId} className="flex justify-between">
                   <span>
-                    {s.displayName} <span className="text-slate-400">({s.className})</span>
+                    {s.displayName} <span className="text-ink-2">({s.className})</span>
                   </span>
                   <Badge>{LABELS.caseStudentRole[s.role]}</Badge>
                 </li>
               ))}
-              {c.students.length === 0 && <li className="text-slate-500">Henüz öğrenci eklenmedi.</li>}
+              {c.students.length === 0 && <li className="text-ink-2">Henüz öğrenci eklenmedi.</li>}
             </ul>
             <form
               onSubmit={(e) => {
@@ -179,18 +179,18 @@ export default function CaseDetailPage() {
             </form>
           </Card>
 
-          <Card className="text-sm">
+          <Card className="text-body">
             <p className="mb-2 font-medium">Takip hatırlatıcıları</p>
             <ul className="space-y-1">
               {c.followUps.map((f) => (
-                <li key={f.id} className={`flex items-center justify-between ${f.done ? "text-slate-400 line-through" : ""}`}>
+                <li key={f.id} className={`flex items-center justify-between ${f.done ? "text-ink-2 line-through" : ""}`}>
                   <span>
                     {fmtDate(f.dueAt)}
-                    {f.note && <span className="text-slate-500"> · {f.note}</span>}
+                    {f.note && <span className="text-ink-2"> · {f.note}</span>}
                   </span>
                   {!f.done && (
                     <button
-                      className="text-xs underline"
+                      className="text-[14px] underline"
                       onClick={async () => {
                         await patch(`/follow-ups/${f.id}`, { done: true });
                         setC(await api<CaseDetail>(`/cases/${id}`));

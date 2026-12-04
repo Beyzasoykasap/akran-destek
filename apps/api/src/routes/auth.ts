@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   loginSchema,
   registerParentSchema,
+  registerSchoolSchema,
   registerStaffSchema,
   registerStudentSchema,
   type AuthUser,
@@ -95,6 +96,25 @@ authRouter.post("/register/parent", async (req, res, next) => {
       return u;
     });
 
+    res.status(201).json(issueTokens(user));
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ---------- Okul kaydı (onboarding): yeni okul + yönetici ----------
+authRouter.post("/register/school", async (req, res, next) => {
+  try {
+    const input = parseBody(req, registerSchoolSchema);
+    await ensureEmailFree(input.email);
+    const user = await db.transaction(async (tx) => {
+      const [school] = await tx.insert(schools).values({ name: input.schoolName, code: generateCode(8), staffCode: generateCode(8) }).returning();
+      const [u] = await tx
+        .insert(users)
+        .values({ schoolId: school.id, role: "admin", email: input.email, passwordHash: await bcrypt.hash(input.password, 10), displayName: input.displayName })
+        .returning();
+      return u;
+    });
     res.status(201).json(issueTokens(user));
   } catch (e) {
     next(e);
