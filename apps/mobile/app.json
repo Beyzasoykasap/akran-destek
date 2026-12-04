@@ -7,6 +7,7 @@
     "scheme": "akrandestek",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "sdkVersion": "58.0.0",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.akrandestek.app"

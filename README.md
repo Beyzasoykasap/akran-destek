@@ -26,7 +26,7 @@ packages/content Örnek içerik (Faz 2)
 
 ## Kurulum
 
-Gereksinimler: Node 20+, pnpm 10, Docker (Postgres için).
+Gereksinimler: Node 20+, pnpm 10, Docker (Postgres için). Docker'daki Postgres 5433 portunu kullanır; makinede 5432'de çalışan başka bir Postgres ile çakışmaz.
 
 ```bash
 pnpm install
@@ -48,6 +48,8 @@ Testler (seed'li DB gerekir): `pnpm --filter @akran/api test`
 Şemayı değiştirdikten sonra: `pnpm db:generate` → `pnpm db:migrate`. Sıfırdan başlamak için `pnpm db:reset`.
 
 ## Mobil notları
+
+- Expo SDK 58 (Expo Go yalnızca güncel SDK'yı destekler; telefondaki Expo Go güncel olmalı).
 
 - `pnpm dev:mobile` → Expo Go ile QR okut. Telefon ve bilgisayar aynı ağda olmalı; `apps/mobile/.env` içindeki `EXPO_PUBLIC_API_URL` bilgisayarın LAN IP'si olmalı (örn. `http://192.168.1.10:4000`).
 - Token'lar `expo-secure-store` ile saklanır. Öğrenci akışı: giriş/kayıt, ana sayfa, keşfet, hikâye/senaryo/oyun, Yardım İste / Bildir, profil.
