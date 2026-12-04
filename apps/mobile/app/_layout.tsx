@@ -9,6 +9,9 @@ import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** Mobil uygulama yalnızca öğrenci ve veli içindir; diğer roller web panelini kullanır */
+const MOBILE_ROLES = new Set(["student", "parent"]);
+
 function Gate() {
   const { user, ready } = useAuth();
   const segments = useSegments();
@@ -16,9 +19,10 @@ function Gate() {
 
   useEffect(() => {
     if (!ready) return;
-    const inAuth = segments[0] === "giris" || segments[0] === "kayit";
+    const inAuth = segments[0] === "giris" || segments[0] === "kayit" || segments[0] === "rol-uyari";
     if (!user && !inAuth) router.replace("/giris");
-    else if (user && inAuth) router.replace("/");
+    else if (user && !MOBILE_ROLES.has(user.role) && segments[0] !== "rol-uyari") router.replace("/rol-uyari");
+    else if (user && MOBILE_ROLES.has(user.role) && inAuth) router.replace("/");
   }, [ready, user, segments, router]);
 
   return (
@@ -26,6 +30,7 @@ function Gate() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="giris" />
       <Stack.Screen name="kayit" />
+      <Stack.Screen name="rol-uyari" />
       <Stack.Screen name="hikayeler" />
       <Stack.Screen name="senaryolar" />
       <Stack.Screen name="oyunlar" />

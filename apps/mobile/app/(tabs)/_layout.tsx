@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { Compass, Home, User } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, font } from "@/lib/theme";
 
 function TabIcon({ icon: Icon, focused }: { icon: typeof Home; focused: boolean }) {
@@ -12,14 +13,25 @@ function TabIcon({ icon: Icon, focused }: { icon: typeof Home; focused: boolean 
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.ink2,
-        tabBarStyle: { height: 64, backgroundColor: colors.surface, borderTopColor: colors.line, paddingTop: 6 },
-        tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 14, lineHeight: 16, marginBottom: 6 },
+        tabBarLabelPosition: "below-icon",
+        tabBarStyle: {
+          height: 64 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: insets.bottom,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+          borderTopWidth: 1,
+        },
+        tabBarItemStyle: { paddingVertical: 0 },
+        tabBarIconStyle: { marginBottom: 2 },
+        tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 13, lineHeight: 16 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
