@@ -2,39 +2,64 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, Compass, Home, LifeBuoy, User } from "lucide-react";
+import { BookOpen, CheckCircle2, Compass, Home, LifeBuoy, MessageCircle, User, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-const TABS = [
+type Tab = { href: string; label: string; icon: LucideIcon; exact?: boolean };
+
+const STUDENT_TABS: Tab[] = [
   { href: "/ogrenci", label: "Ana Sayfa", icon: Home, exact: true },
-  { href: "/ogrenci/kesfet", label: "Keşfet", icon: Compass, exact: false },
-  { href: "/ogrenci/profil", label: "Profil", icon: User, exact: false },
+  { href: "/ogrenci/kesfet", label: "Keşfet", icon: Compass },
+  { href: "/ogrenci/profil", label: "Profil", icon: User },
+];
+
+const PARENT_TABS: Tab[] = [
+  { href: "/veli", label: "Ana Sayfa", icon: Home, exact: true },
+  { href: "/veli/rehberler", label: "Rehberler", icon: BookOpen },
+  { href: "/veli/mesajlar", label: "Mesajlar", icon: MessageCircle },
+  { href: "/veli/profil", label: "Profil", icon: User },
 ];
 
 /**
- * Öğrenci kabuğu: mobilde alt tab bar + sabit Bildir butonu, md+ ekranda üst navigasyon.
- * `bare` true ise (içerik okuma ve bildir akışı) tab bar ve FAB gizlenir.
+ * Tasarım sistemi kabuğu: mobilde alt tab bar (+ isteğe bağlı sabit buton), md+ ekranda üst navigasyon.
+ * `bare` true ise (akış ekranları) tab bar ve buton gizlenir.
  */
-export function StudentShell({ children, bare = false, className }: { children: React.ReactNode; bare?: boolean; className?: string }) {
+export function AppShell({
+  tabs,
+  home,
+  fab,
+  subtitle,
+  children,
+  bare = false,
+  className,
+  fullHeight = false,
+}: {
+  tabs: Tab[];
+  home: string;
+  fab?: { href: string; label: string };
+  subtitle?: string;
+  children: React.ReactNode;
+  bare?: boolean;
+  className?: string;
+  fullHeight?: boolean;
+}) {
   const pathname = usePathname();
-  const { user, me } = useAuth();
-  const subtitle = me?.student?.className;
-
-  const isActive = (t: (typeof TABS)[number]) => (t.exact ? pathname === t.href : pathname.startsWith(t.href));
+  const { user } = useAuth();
+  const isActive = (t: Tab) => (t.exact ? pathname === t.href : pathname.startsWith(t.href));
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className={cx("bg-bg", fullHeight ? "flex h-screen flex-col" : "min-h-screen")}>
       {!bare && (
-        <header className="hidden border-b border-line bg-surface md:block">
+        <header className="hidden shrink-0 border-b border-line bg-surface md:block">
           <div className="mx-auto flex h-[72px] max-w-[1056px] items-center justify-between px-5">
-            <Link href="/ogrenci" className="flex items-center gap-2 text-title text-primary">
+            <Link href={home} className="flex items-center gap-2 text-title text-primary">
               <CheckCircle2 className="h-7 w-7" strokeWidth={2.5} />
               Akran Destek
             </Link>
             <nav className="flex h-full gap-2">
-              {TABS.map((t) => (
+              {tabs.map((t) => (
                 <Link
                   key={t.href}
                   href={t.href}
@@ -61,21 +86,31 @@ export function StudentShell({ children, bare = false, className }: { children: 
         </header>
       )}
 
-      <main className={cx("mx-auto w-full max-w-[1056px] px-5 pt-5", bare ? "pb-10" : "pb-32 md:pb-28", className)}>{children}</main>
+      <main
+        className={cx(
+          "mx-auto w-full max-w-[1056px] px-5 pt-5",
+          fullHeight ? "flex min-h-0 flex-1 flex-col pb-20 md:pb-5" : bare ? "pb-10" : fab ? "pb-32 md:pb-28" : "pb-24 md:pb-10",
+          className,
+        )}
+      >
+        {children}
+      </main>
 
       {!bare && (
         <>
-          <Link
-            href="/ogrenci/bildir"
-            className="fixed bottom-24 right-5 z-20 flex h-14 items-center gap-2 rounded-pill bg-accent px-5 text-body font-semibold text-ink shadow-fab hover:brightness-95 md:bottom-8 md:right-8"
-          >
-            <LifeBuoy className="h-6 w-6" strokeWidth={2} />
-            Yardım İste / Bildir
-          </Link>
+          {fab && (
+            <Link
+              href={fab.href}
+              className="fixed bottom-24 right-5 z-20 flex h-14 items-center gap-2 rounded-pill bg-accent px-5 text-body font-semibold text-ink shadow-fab hover:brightness-95 md:bottom-8 md:right-8"
+            >
+              <LifeBuoy className="h-6 w-6" strokeWidth={2} />
+              {fab.label}
+            </Link>
+          )}
 
           <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface md:hidden">
             <ul className="flex h-16">
-              {TABS.map((t) => {
+              {tabs.map((t) => {
                 const active = isActive(t);
                 return (
                   <li key={t.href} className="flex-1">
@@ -96,6 +131,23 @@ export function StudentShell({ children, bare = false, className }: { children: 
   );
 }
 
+export function StudentShell({ children, bare, className }: { children: React.ReactNode; bare?: boolean; className?: string }) {
+  const { me } = useAuth();
+  return (
+    <AppShell tabs={STUDENT_TABS} home="/ogrenci" fab={{ href: "/ogrenci/bildir", label: "Yardım İste / Bildir" }} subtitle={me?.student?.className} bare={bare} className={className}>
+      {children}
+    </AppShell>
+  );
+}
+
+export function ParentShell({ children, bare, className, fullHeight }: { children: React.ReactNode; bare?: boolean; className?: string; fullHeight?: boolean }) {
+  return (
+    <AppShell tabs={PARENT_TABS} home="/veli" subtitle="Veli" bare={bare} className={className} fullHeight={fullHeight}>
+      {children}
+    </AppShell>
+  );
+}
+
 /** İçerik ve bildir akışı için üst çubuk: geri/kapat + ilerleme alanı */
 export function FlowBar({ left, right, children }: { left?: React.ReactNode; right?: React.ReactNode; children?: React.ReactNode }) {
   return (
@@ -109,19 +161,23 @@ export function FlowBar({ left, right, children }: { left?: React.ReactNode; rig
   );
 }
 
-export function IconLinkBtn({ href, onClick, icon: Icon, label, muted }: { href?: string; onClick?: () => void; icon: React.ElementType; label: string; muted?: boolean }) {
+export function IconLinkBtn({ href, onClick, icon: Icon, label, muted, showLabel }: { href?: string; onClick?: () => void; icon: React.ElementType; label: string; muted?: boolean; showLabel?: boolean }) {
   const cls = cx("inline-flex h-12 items-center gap-2 rounded-sm px-2 text-body font-semibold hover:bg-primary-soft", muted ? "text-ink-2" : "text-ink");
+  const inner = (
+    <>
+      <Icon className="h-6 w-6" strokeWidth={2} />
+      <span className={showLabel ? "" : "hidden md:inline"}>{label}</span>
+    </>
+  );
   if (href)
     return (
       <Link href={href} className={cls} aria-label={label}>
-        <Icon className="h-6 w-6" strokeWidth={2} />
-        <span className="hidden md:inline">{label}</span>
+        {inner}
       </Link>
     );
   return (
     <button type="button" onClick={onClick} className={cls} aria-label={label}>
-      <Icon className="h-6 w-6" strokeWidth={2} />
-      <span className="hidden md:inline">{label}</span>
+      {inner}
     </button>
   );
 }

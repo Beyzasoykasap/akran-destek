@@ -6,6 +6,9 @@ import { authRouter } from "./routes/auth";
 import { casesRouter } from "./routes/cases";
 import { contentRouter } from "./routes/content";
 import { followUpsRouter } from "./routes/follow-ups";
+import { messagesRouter } from "./routes/messages";
+import { parentRouter } from "./routes/parent";
+import { pulseRouter } from "./routes/pulse";
 import { reportsRouter } from "./routes/reports";
 import { schoolRouter } from "./routes/school";
 
@@ -30,6 +33,9 @@ export function createApp() {
   app.use("/follow-ups", followUpsRouter);
   app.use("/school", schoolRouter);
   app.use("/content", contentRouter);
+  app.use("/parent", parentRouter);
+  app.use("/messages", messagesRouter);
+  app.use("/pulse", pulseRouter);
 
   app.use(errorHandler);
   return app;

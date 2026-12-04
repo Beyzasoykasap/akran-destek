@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
 import { CategoryCard } from "@/components/content-cards";
 import { Btn, Card, Chip, EmptyState, Progress, Skeleton, WarnPanel } from "@/components/ds";
+import { PulseCard } from "@/components/pulse-card";
 import { StudentShell } from "@/components/student-shell";
 import { useAuth } from "@/lib/auth-context";
 import { useContentList, type StudentKind } from "@/lib/content";
@@ -57,6 +58,7 @@ export default function StudentHome() {
           />
         ) : (
           <>
+            <PulseCard />
             {resume && (
               <Card className="flex items-center gap-4 border-primary-soft">
                 <div className="flex flex-1 flex-col gap-2">

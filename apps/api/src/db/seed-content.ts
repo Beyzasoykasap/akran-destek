@@ -282,24 +282,67 @@ export const seedContent: ContentInsert[] = [
       activities: ["Tanım tartışması (10 dk)", "Örnek olay kartları (20 dk)", "Kapanış (10 dk)"],
     },
   },
+  // ---------------- Veli rehberleri ----------------
+  // body: { intro?, sections: [{ title, kind: "bullets" | "do" | "dont", items }] }
   {
     kind: "parent_guide",
     ageGroup: null,
     title: "Çocuğum zorbalığa maruz kalıyor olabilir mi?",
-    summary: "Evde fark edilebilecek belirtiler.",
+    summary: "Evde fark edilebilecek belirtiler ve ilk adımlar.",
     order: 1,
-    durationMin: 5,
+    durationMin: 4,
     body: {
-      signs: [
-        "Okula gitmek istememe, sabah karın ağrısı",
-        "Eşyalarının kaybolması veya zarar görmesi",
-        "Telefonunu aniden saklama, bildirimlerde gerginlik",
-        "Uyku ve iştah değişiklikleri",
+      sections: [
+        { title: "Belirtiler", kind: "bullets", items: ["Okula gitmek istememe", "Eşyalarının sık kaybolması", "Uyku ve iştah değişikliği", "Arkadaşlarından söz etmemeye başlama"] },
+        { title: "Ne yapmalı", kind: "do", items: ["Sakin kalın ve dinleyin", "Yaşadıklarına inanın", "Okulun PDR uzmanıyla görüşün"] },
+        { title: "Ne yapmamalı", kind: "dont", items: ["Suçlayıcı sorular sormayın", "Karşı veliyle yalnız görüşmeyin", "\"Sen de karşılık ver\" demeyin"] },
       ],
-      whatToDo: [
-        "Suçlamadan dinleyin, 'neden karşılık vermedin' demeyin",
-        "Okulun PDR birimiyle iletişime geçin",
-        "Çocuğun bilgisi olmadan diğer veliyle görüşmeyin",
+    },
+  },
+  {
+    kind: "parent_guide",
+    ageGroup: null,
+    title: "Evde nasıl konuşmalıyım?",
+    summary: "Çocuğunuzun anlatmasını kolaylaştıran yaklaşımlar.",
+    order: 2,
+    durationMin: 3,
+    body: {
+      intro: "Amaç sorgulamak değil, güvenli bir alan açmak.",
+      sections: [
+        { title: "İşe yarayan sorular", kind: "bullets", items: ["\"Bugün okulda seni ne yordu?\"", "\"Teneffüslerde kiminle vakit geçiriyorsun?\"", "\"Anlatmak istediğin bir şey olursa buradayım.\""] },
+        { title: "Ne yapmalı", kind: "do", items: ["Göz teması kurmadan, yan yana konuşun (araba, yürüyüş)", "Sessizliğe izin verin", "Duygusunu adlandırın: \"Bu seni üzmüş olmalı\""] },
+        { title: "Ne yapmamalı", kind: "dont", items: ["Hemen çözüm önermeyin", "Başka çocuklarla kıyaslamayın", "Telefonunu gizlice kontrol etmeyin"] },
+      ],
+    },
+  },
+  {
+    kind: "parent_guide",
+    ageGroup: null,
+    title: "Okulla nasıl iletişim kurmalıyım?",
+    summary: "Kiminle, ne zaman ve nasıl görüşmeli.",
+    order: 3,
+    durationMin: 3,
+    body: {
+      sections: [
+        { title: "Adımlar", kind: "bullets", items: ["İlk görüşme PDR uzmanıyla", "Somut örnekler ve tarihler not edin", "Görüşme sonunda bir sonraki adımı ve tarihi netleştirin"] },
+        { title: "Ne yapmalı", kind: "do", items: ["Uygulamadaki mesaj kanalını kullanın", "Çocuğunuza okulla görüştüğünüzü söyleyin"] },
+        { title: "Ne yapmamalı", kind: "dont", items: ["Sınıf grubunda konuyu açmayın", "Diğer öğrencileri hedef göstermeyin"] },
+      ],
+    },
+  },
+  {
+    kind: "parent_guide",
+    ageGroup: null,
+    title: "Çocuğum zorbalık yapıyor olabilir mi?",
+    summary: "Zor ama önemli bir ihtimal; nasıl yaklaşmalı.",
+    order: 4,
+    durationMin: 4,
+    body: {
+      intro: "Zorbalık yapan çocuklar da desteğe ihtiyaç duyar. Cezadan çok anlamak işe yarar.",
+      sections: [
+        { title: "Belirtiler", kind: "bullets", items: ["Okuldan gelen şikâyetler", "Başkalarını küçümseyen konuşma", "Açıklayamadığı yeni eşyalar", "Sorumluluk almada zorlanma"] },
+        { title: "Ne yapmalı", kind: "do", items: ["Davranışı net ve sakin biçimde adlandırın", "Karşı tarafın ne hissettiğini konuşun", "Okulla iş birliği yapın"] },
+        { title: "Ne yapmamalı", kind: "dont", items: ["\"Benim çocuğum yapmaz\" diye kapatmayın", "Fiziksel ceza vermeyin", "Çocuğu etiketlemeyin"] },
       ],
     },
   },

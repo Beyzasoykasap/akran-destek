@@ -17,13 +17,19 @@ function Gate() {
   useEffect(() => {
     if (!ready) return;
     const inAuth = segments[0] === "giris" || segments[0] === "kayit";
+    const home = user?.role === "parent" ? "/(veli)" : "/(tabs)";
     if (!user && !inAuth) router.replace("/giris");
-    else if (user && inAuth) router.replace("/");
+    else if (user && inAuth) router.replace(home);
+    else if (user?.role === "parent" && segments[0] === "(tabs)") router.replace("/(veli)");
+    else if (user && user.role !== "parent" && segments[0] === "(veli)") router.replace("/(tabs)");
   }, [ready, user, segments, router]);
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(veli)" />
+      <Stack.Screen name="rehber/[id]" />
+      <Stack.Screen name="ogrenci-ekle" options={{ presentation: "modal" }} />
       <Stack.Screen name="giris" />
       <Stack.Screen name="kayit" />
       <Stack.Screen name="hikayeler" />

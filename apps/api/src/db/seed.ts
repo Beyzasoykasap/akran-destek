@@ -8,14 +8,18 @@ import {
   classes,
   contentItems,
   followUps,
+  messages,
   parentStudent,
   parents,
+  pulseAnswers,
+  pulseSurveys,
   reports,
   schools,
   students,
   users,
 } from "./schema";
 import { seedContent } from "./seed-content";
+import { PULSE_TEMPLATE } from "../routes/pulse";
 
 /**
  * Tüm seed verileri kurgusaldır. Gerçek kişi veya okul verisi içermez.
@@ -148,6 +152,24 @@ async function main() {
   await db.insert(followUps).values({ caseId: demoCase.id, dueAt: due, note: "2 hafta sonra kontrol görüşmesi" });
 
   await db.insert(contentItems).values(seedContent);
+
+  // Veli ↔ PDR örnek mesajlaşma (Mert'in velisi)
+  const teacher = staff.find((u) => u.role === "teacher")!;
+  await db.insert(messages).values([
+    { schoolId: school.id, fromUserId: parentUsers[1].id, toUserId: counselor.id, body: "Merhaba, Mert son günlerde okula gitmek istemiyor. Görüşebilir miyiz?", readAt: new Date() },
+    { schoolId: school.id, fromUserId: counselor.id, toUserId: parentUsers[1].id, body: "Merhaba, Mert ile görüştük ve bir plan oluşturduk. Yarın 10:00'da okulda konuşalım mı?" },
+  ]);
+
+  // 7-B için açık nabız anketi (3 cevap)
+  const [survey] = await db
+    .insert(pulseSurveys)
+    .values({ classId: cls7b.id, teacherId: teacher.id, title: "Bu hafta sınıfımız nasıldı?", questions: PULSE_TEMPLATE })
+    .returning();
+  await db.insert(pulseAnswers).values([
+    { surveyId: survey.id, studentHash: "seed-1", answers: { q1: 4, q2: 3, q3: 5, q4: 2 } },
+    { surveyId: survey.id, studentHash: "seed-2", answers: { q1: 5, q2: 4, q3: 4, q4: 1 } },
+    { surveyId: survey.id, studentHash: "seed-3", answers: { q1: 3, q2: 3, q3: 4, q4: 3 } },
+  ]);
 
   console.log(`
 Seed tamamlandı. Tüm şifreler: ${PASSWORD}

@@ -11,7 +11,7 @@ Tüm içerik ve seed verileri kurgusaldır; gerçek öğrenci, veli veya okul ve
 | Öğrenci (hikâye, senaryo, empati oyunu, gizli bildirim) | `student` | Mobil + Web |
 | Müdahale ve vaka takip paneli | `counselor` (PDR) | Web |
 | Öğretmen (etkinlik rehberi, ders planı, nabız anketi) | `teacher` | Web |
-| Veli bilgilendirme | `parent` | Mobil + Web |
+| Veli bilgilendirme (süreç özeti, rehberler, PDR mesaj) | `parent` | Mobil + Web |
 | Okul yönetimi (sınıf, davet kodu) | `admin` | Web |
 
 ## Yapı
@@ -83,5 +83,5 @@ Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca 
 - [x] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi (web)
 - [x] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun), tasarım sistemi
 - [x] Faz 3 — Mobil (Expo): öğrenci akışı
-- [ ] Faz 4 — Öğretmen ve veli modülleri
+- [x] Faz 4 — Veli (web + mobil), öğretmen (rehberler, nabız anketi), veli ↔ PDR mesajlaşma
 - [ ] Faz 5 — Dashboard ve demo senaryosu

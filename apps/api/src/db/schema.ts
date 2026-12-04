@@ -242,6 +242,11 @@ export const caseNotesRelations = relations(caseNotes, ({ one }) => ({
   author: one(users, { fields: [caseNotes.authorId], references: [users.id] }),
 }));
 
+export const pulseSurveysRelations = relations(pulseSurveys, ({ one }) => ({
+  class: one(classes, { fields: [pulseSurveys.classId], references: [classes.id] }),
+  teacher: one(users, { fields: [pulseSurveys.teacherId], references: [users.id] }),
+}));
+
 export const followUpsRelations = relations(followUps, ({ one }) => ({
   case: one(cases, { fields: [followUps.caseId], references: [cases.id] }),
 }));
