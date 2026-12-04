@@ -40,12 +40,18 @@ pnpm db:seed      # demo okul, kullanıcılar, örnek vaka
 
 pnpm dev:api      # http://localhost:4000/health
 pnpm dev:web      # http://localhost:3000
-pnpm dev:mobile   # Expo Go ile QR
+pnpm dev:mobile   # Expo Go ile QR (apps/mobile/.env içinde LAN IP'ni yaz)
 ```
 
 Testler (seed'li DB gerekir): `pnpm --filter @akran/api test`
 
 Şemayı değiştirdikten sonra: `pnpm db:generate` → `pnpm db:migrate`. Sıfırdan başlamak için `pnpm db:reset`.
+
+## Mobil notları
+
+- `pnpm dev:mobile` → Expo Go ile QR okut. Telefon ve bilgisayar aynı ağda olmalı; `apps/mobile/.env` içindeki `EXPO_PUBLIC_API_URL` bilgisayarın LAN IP'si olmalı (örn. `http://192.168.1.10:4000`).
+- Token'lar `expo-secure-store` ile saklanır. Öğrenci akışı: giriş/kayıt, ana sayfa, keşfet, hikâye/senaryo/oyun, Yardım İste / Bildir, profil.
+- pnpm + Metro uyumu için `shamefully-hoist=true` (.npmrc) ve `experiments.tsconfigPaths: false`; `@/` alias'ı Babel module-resolver ile.
 
 ## Demo hesaplar
 
@@ -74,6 +80,6 @@ Anonim bildirimde `reports.reporter_id` veritabanına hiç yazılmaz; yalnızca 
 - [x] Faz 0 — İskelet, şema, seed
 - [x] Faz 1 — Auth, öğrenci bildirimi → PDR vaka takibi (web)
 - [x] Faz 2 — Öğrenci içerik (hikâye, senaryo, oyun), tasarım sistemi
-- [ ] Faz 3 — Mobil
+- [x] Faz 3 — Mobil (Expo): öğrenci akışı
 - [ ] Faz 4 — Öğretmen ve veli modülleri
 - [ ] Faz 5 — Dashboard ve demo senaryosu
