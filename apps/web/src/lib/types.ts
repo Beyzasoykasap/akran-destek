@@ -48,3 +48,16 @@ export type FollowUpRow = {
 };
 
 export type StudentOption = { id: string; displayName: string; classId: string; className: string };
+
+export type Stats = {
+  days: number;
+  reports: {
+    total: number;
+    anonymous: number;
+    daily: { date: string; count: number }[];
+    byType: Record<string, number>;
+    byClass: { classId: string; name: string; count: number }[];
+    byChannel: { app: number; web: number };
+  };
+  cases: { open: number; byRisk: Record<string, number>; byStatus: Record<string, number>; avgCloseDays: number | null; overdueFollowUps: number };
+};

@@ -125,6 +125,26 @@ async function main() {
     ])
     .returning();
 
+  // Son 30 güne yayılmış kapatılmış geçmiş bildirimler (trend grafiği için; tamamı anonim ve kurgusal)
+  const past = [27, 24, 24, 20, 17, 15, 12, 9, 9, 6, 4, 2].map((daysAgo, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    d.setHours(10 + (i % 6), 15, 0, 0);
+    const cls = i % 3 === 0 ? cls10a : cls7b;
+    return {
+      schoolId: school.id,
+      classId: cls.id,
+      reporterId: null,
+      isAnonymous: true,
+      type: (["witness", "bullying", "help_request"] as const)[i % 3],
+      description: "Geçmiş örnek bildirim (seed).",
+      channel: (i % 2 ? "app" : "web") as "app" | "web",
+      status: "closed" as const,
+      createdAt: d,
+    };
+  });
+  await db.insert(reports).values(past);
+
   // Kimlikli bildirimden açılmış örnek vaka
   const [demoCase] = await db
     .insert(cases)

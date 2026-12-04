@@ -2,20 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LABELS } from "@akran/shared";
+import { LABELS, REPORT_TYPES } from "@akran/shared";
+import { DailyBars, HBars } from "@/components/charts";
 import { Badge, Button, Card, RiskBadge, fmtDate } from "@/components/ui";
 import { api, patch } from "@/lib/api";
-import type { CaseRow, FollowUpRow, ReportRow } from "@/lib/types";
+import type { CaseRow, FollowUpRow, ReportRow, Stats } from "@/lib/types";
 
 export default function CounselorDashboard() {
   const [newReports, setNewReports] = useState<ReportRow[]>([]);
   const [cases, setCases] = useState<CaseRow[]>([]);
   const [due, setDue] = useState<FollowUpRow[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
 
   const load = () => {
     api<ReportRow[]>("/reports?status=new").then(setNewReports).catch(() => {});
     api<CaseRow[]>("/cases").then(setCases).catch(() => {});
     api<FollowUpRow[]>("/follow-ups?due=today").then(setDue).catch(() => {});
+    api<Stats>("/stats/overview").then(setStats).catch(() => {});
   };
   useEffect(load, []);
 
@@ -49,8 +52,35 @@ export default function CounselorDashboard() {
         <Card>
           <p className="text-sm text-slate-500">Bugünkü / geciken takip</p>
           <p className="text-3xl font-semibold">{due.length}</p>
+          {stats?.cases.avgCloseDays !== null && stats?.cases.avgCloseDays !== undefined && (
+            <p className="mt-1 text-xs text-slate-500">Ort. vaka kapanış süresi: {stats.cases.avgCloseDays} gün</p>
+          )}
         </Card>
       </div>
+
+      {stats && (
+        <div className="grid gap-3 md:grid-cols-3">
+          <Card className="md:col-span-2">
+            <div className="mb-2 flex items-baseline justify-between">
+              <p className="font-medium">Son {stats.days} gün bildirimler</p>
+              <p className="text-sm text-slate-500">
+                {stats.reports.total} bildirim · {stats.reports.anonymous} anonim · {stats.reports.byChannel.app} mobil / {stats.reports.byChannel.web} web
+              </p>
+            </div>
+            <DailyBars data={stats.reports.daily} />
+          </Card>
+          <div className="grid gap-3">
+            <Card>
+              <p className="mb-2 font-medium">Türe göre</p>
+              <HBars rows={REPORT_TYPES.map((t) => ({ label: LABELS.reportType[t], value: stats.reports.byType[t] ?? 0 }))} />
+            </Card>
+            <Card>
+              <p className="mb-2 font-medium">Sınıfa göre</p>
+              <HBars rows={stats.reports.byClass.map((c) => ({ label: c.name, value: c.count }))} />
+            </Card>
+          </div>
+        </div>
+      )}
 
       <Card>
         <div className="mb-2 flex items-center justify-between">

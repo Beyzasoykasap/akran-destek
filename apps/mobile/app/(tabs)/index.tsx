@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, RefreshCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CategoryCard } from "@/components/content-cards";
 import { Btn, Card, Chip, EmptyState, Progress, Skeleton, WarnPanel } from "@/components/ds";
+import { PulseCard } from "@/components/pulse-card";
 import { TabScreen } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
 import { useContentList, type StudentKind } from "@/lib/content";
@@ -45,6 +46,7 @@ export default function Home() {
         <EmptyState icon={BookOpen} title="Henüz içerik yok" description="Öğretmenin içerikleri açtığında hikâyeler, senaryolar ve oyunlar burada görünür." action={<Btn title="Yenile" variant="secondary" icon={RefreshCw} onPress={reload} style={{ alignSelf: "stretch" }} />} />
       ) : (
         <View style={{ gap: space[3] }}>
+          <PulseCard />
           {resume && (
             <Card style={{ flexDirection: "row", alignItems: "center", gap: space[4], borderColor: colors.primarySoft }}>
               <View style={{ flex: 1, gap: space[2] }}>
