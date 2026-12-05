@@ -1,6 +1,16 @@
 import type { TokenPair } from "@akran/shared";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+/** Web LAN IP'si üzerinden açılınca (telefon, projeksiyon) localhost API'si yerine aynı makineye git */
+function resolveApiUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  if (typeof window === "undefined") return configured;
+  const url = new URL(configured);
+  const pageHost = window.location.hostname;
+  if (url.hostname === "localhost" && pageHost !== "localhost") url.hostname = pageHost;
+  return url.origin;
+}
+
+export const API_URL = resolveApiUrl();
 const STORAGE_KEY = "akran.auth";
 
 export class ApiError extends Error {
