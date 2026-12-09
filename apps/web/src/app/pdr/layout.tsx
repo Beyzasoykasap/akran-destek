@@ -14,6 +14,7 @@ export default function CounselorLayout({ children }: { children: React.ReactNod
         { href: "/pdr/bildirimler", label: "Bildirimler" },
         { href: "/pdr/vakalar", label: "Vakalar" },
         { href: "/pdr/mesajlar", label: "Veli mesajları" },
+        { href: "/pdr/senaryolar", label: "Senaryo sonuçları" },
       ]}
     >
       {children}

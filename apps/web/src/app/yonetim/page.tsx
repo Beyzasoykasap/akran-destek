@@ -111,7 +111,7 @@ export default function AdminPage() {
   const roleCounts = data ? Object.entries(data.users.reduce<Record<string, number>>((a, u) => ({ ...a, [u.role]: (a[u.role] ?? 0) + 1 }), {})) : [];
 
   return (
-    <Shell title="" nav={[{ href: "/yonetim", label: "Okul yönetimi" }]}>
+    <Shell title="" nav={[{ href: "/yonetim", label: "Okul yönetimi" }, { href: "/yonetim/senaryolar", label: "Senaryo sonuçları" }]}>
       <div className="space-y-6">
         <h2 className="text-title">{data?.school.name ?? "Okul yönetimi"}</h2>
         <ErrorText>{error}</ErrorText>
