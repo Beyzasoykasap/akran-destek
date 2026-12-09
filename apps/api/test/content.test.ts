@@ -30,6 +30,17 @@ describe("içerik", () => {
     expect(titles).not.toContain("Sahte Hesap");
   });
 
+  it("senaryo gövdesinde araştırma etiketi (kind) öğrenciye gönderilmez, seçenek metni ve yönlendirme korunur", async () => {
+    const list = await request(app).get("/content?kind=scenario").set("Authorization", `Bearer ${middle}`);
+    const detail = await request(app).get(`/content/${list.body[0].id}`).set("Authorization", `Bearer ${middle}`);
+    expect(detail.status).toBe(200);
+    const start = detail.body.body.nodes[detail.body.body.start];
+    expect(start.choices.length).toBeGreaterThanOrEqual(2);
+    for (const c of start.choices) {
+      expect(Object.keys(c).sort()).toEqual(["next", "text"]);
+    }
+  });
+
   it("lise öğrencisi ortaokul hikâyesine erişemez (404)", async () => {
     const list = await request(app).get("/content?kind=story").set("Authorization", `Bearer ${middle}`);
     const id = list.body[0].id;

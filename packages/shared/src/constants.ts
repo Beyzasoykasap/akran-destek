@@ -59,6 +59,7 @@ export const LABELS = {
   riskLevel: { low: "Düşük", medium: "Orta", high: "Yüksek", critical: "Kritik" },
   caseStatus: { open: "Açık", monitoring: "Takipte", closed: "Kapatıldı" },
   caseStudentRole: { victim: "Mağdur", perpetrator: "Zorbalık yapan", witness: "Tanık" },
+  choiceKind: { passive: "Pasif kalma", support: "Doğrudan destek", seek_help: "Yardım isteme" },
   contentKind: {
     story: "Hikâye",
     scenario: "Rol Yapma Senaryosu",
@@ -77,3 +78,11 @@ export function loginIdentifierToEmail(identifier: string): string {
   const id = identifier.trim();
   return id.includes("@") ? id : `${id.toLowerCase()}${LOCAL_USER_DOMAIN}`;
 }
+
+/**
+ * Senaryo seçeneklerinin araştırma etiketi (yalnızca sonuç grafikleri için; öğrenciye gösterilmez).
+ * passive: olaya karışmama / sessiz kalma · support: kişinin yanında durma, doğrudan müdahale ·
+ * seek_help: yetişkine, PDR'ye ya da platforma başvurma. Etiketler taslaktır; PDR uzmanı/hoca onayı gerekir.
+ */
+export const CHOICE_KINDS = ["passive", "support", "seek_help"] as const;
+export type ChoiceKind = (typeof CHOICE_KINDS)[number];

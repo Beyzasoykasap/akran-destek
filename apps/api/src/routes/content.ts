@@ -82,6 +82,7 @@ contentRouter.get("/:id", async (req, res, next) => {
       });
       res.json({
         ...item,
+        body: studentBody(item.kind, item.body),
         total: totalSteps(item.kind, item.body),
         progress: p ? { position: p.position, completed: !!p.completedAt, choices: p.choices ?? {} } : null,
       });
@@ -132,6 +133,16 @@ contentRouter.post("/:id/progress", requireRole("student"), async (req, res, nex
     next(e);
   }
 });
+
+/** Öğrenciye giden senaryo gövdesinden araştırma etiketlerini (kind) çıkarır */
+function studentBody(kind: string, body: Record<string, unknown>): Record<string, unknown> {
+  if (kind !== "scenario") return body;
+  const nodes = (body.nodes as Record<string, { choices?: { text: string; next: string; kind?: string }[] }>) ?? {};
+  const clean = Object.fromEntries(
+    Object.entries(nodes).map(([id, n]) => [id, n.choices ? { ...n, choices: n.choices.map(({ text, next }) => ({ text, next })) } : n]),
+  );
+  return { ...body, nodes: clean };
+}
 
 function totalSteps(kind: string, body: Record<string, unknown>): number {
   if (kind === "story") return ((body.pages as unknown[]) ?? []).length;

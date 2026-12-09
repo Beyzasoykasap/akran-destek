@@ -7,7 +7,8 @@ type ContentInsert = typeof contentItems.$inferInsert;
  * Örnek içerik. Tamamı kurgusaldır; gerçek bir rehberlik materyali değildir.
  * Yapılar:
  *   story    { pages: [{ text, scene? }], questions: [{ id, text }] }  — scene: packages/shared/scenes.ts
- *   scenario { start, nodes: { [id]: { text, choices?: [{ text, next }], outcome?, lesson? } } }
+ *   scenario { start, nodes: { [id]: { text, choices?: [{ text, next, kind? }], outcome?, lesson? } } }
+ *            kind: araştırma etiketi (ChoiceKind: passive | support | seek_help); öğrenciye gönderilmez
  *   game     { intro, pairs: [{ situation, feeling }] }
  */
 
@@ -94,9 +95,9 @@ export const seedContent: ContentInsert[] = [
         s1: {
           text: "Sınıfa yeni gelen öğrenciyle bir grup alay ediyor. Herkes izliyor ve kimse bir şey söylemiyor. Sen ne yaparsın?",
           choices: [
-            { text: "Seyirci kal", next: "bystander" },
-            { text: "Yanına git ve \"bırakın\" de", next: "intervene" },
-            { text: "Bir öğretmene haber ver", next: "report" },
+            { text: "Seyirci kal", next: "bystander", kind: "passive" },
+            { text: "Yanına git ve \"bırakın\" de", next: "intervene", kind: "support" },
+            { text: "Bir öğretmene haber ver", next: "report", kind: "seek_help" },
           ],
         },
         bystander: {
@@ -127,9 +128,9 @@ export const seedContent: ContentInsert[] = [
         s1: {
           text: "Arkadaşın doğum günü için sınıftan herkesi çağırıyor, bir kişi hariç. \"Onu istemiyoruz\" diyor. Sen ne yaparsın?",
           choices: [
-            { text: "Bir şey demem, bana ne", next: "a" },
-            { text: "\"Neden?\" diye sorarım", next: "b" },
-            { text: "Dışlanan kişiye kendim sahip çıkarım", next: "c" },
+            { text: "Bir şey demem, bana ne", next: "a", kind: "passive" },
+            { text: "\"Neden?\" diye sorarım", next: "b", kind: "support" },
+            { text: "Dışlanan kişiye kendim sahip çıkarım", next: "c", kind: "support" },
           ],
         },
         a: { text: "Parti güzel geçti. Dışlanan arkadaşın pazartesi kimseyle konuşmadı.", lesson: "Dışlama da zorbalıktır; vurmak kadar incitir." },
@@ -222,9 +223,9 @@ export const seedContent: ContentInsert[] = [
         s1: {
           text: "Bir arkadaşın adına sahte bir hesap açılmış, utandırıcı paylaşımlar yapılıyor. Arkadaşın kimseye söylememeni istiyor. Ne yaparsın?",
           choices: [
-            { text: "Sözünü tutar, kimseye söylemem", next: "a" },
-            { text: "Arkadaşımı PDR'a gitmeye ikna etmeye çalışırım", next: "b" },
-            { text: "Hesabı platforma şikâyet eder, arkadaşıma söylerim", next: "c" },
+            { text: "Sözünü tutar, kimseye söylemem", next: "a", kind: "passive" },
+            { text: "Arkadaşımı PDR'a gitmeye ikna etmeye çalışırım", next: "b", kind: "seek_help" },
+            { text: "Hesabı platforma şikâyet eder, arkadaşıma söylerim", next: "c", kind: "support" },
           ],
         },
         a: { text: "Paylaşımlar devam etti. Arkadaşın birkaç hafta sonra okula gelmemeye başladı.", lesson: "Sır tutmak her zaman sadakat değildir. Zarar devam ediyorsa yardım istemek arkadaşlıktır." },
