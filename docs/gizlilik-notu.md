@@ -38,6 +38,19 @@ Akran Destek, okullarda akran zorbalığını önleme ve müdahale süreçlerini
 7. **Şifreler:** bcrypt ile hash'lenir; düz metin saklanmaz. Oturum: kısa ömürlü erişim token'ı (15 dk) + yenileme token'ı (7 gün).
 8. **Loglama:** Sunucu, bildirim metinlerini ve kimlikleri uygulama loglarına yazmaz (hata loglarında istek gövdesi tutulmaz).
 
+## 4b. Araştırma / yerel pilot modu (senaryo çalışması)
+
+Okulda öğrencilerin senaryoları çözdüğü ve sonuçların grafik/CSV olarak incelendiği çalışma için ek tedbirler:
+
+1. **Takma kodlu hesaplar:** Yönetici, sınıf için `7b-001` biçiminde kullanıcı adı ve rastgele şifreli hesaplar üretir. Ad, soyad ve gerçek e-posta tutulmaz. Hangi kodun hangi öğrenciye verildiği listesi uygulamada ve taşınabilir bellekte tutulmaz; yalnızca çalışmayı yürüten öğretmende, kâğıtta durur. Bu nedenle veri **takma adlı (pseudonymous)** kabul edilmelidir: liste elinde olan kişi kodu öğrenciye bağlayabilir.
+2. **Gösterim:** Senaryo sonuç sayfası yalnızca sayım gösterir. Bir sınıfta 5'ten az öğrenci başlamışsa o sınıfın dağılımı gizlenir ve toplama katılmaz (toplamdan gizli sınıf çıkarılamaz).
+3. **Seçenek etiketleri** (pasif kalma / doğrudan destek / yardım isteme) yalnızca sonuç analizi içindir; öğrenciye gönderilen içerikten çıkarılır.
+4. **CSV:** Özet CSV yalnızca sayımları içerir ve küçük grupları gizler (PDR ve yönetici). **Ham CSV** öğrenci başına satır içerir (takma kod, seçimler); yalnızca okul yöneticisi indirebilir. Takma kodla oluşturulmamış hesaplar (ad-soyadla kayıtlı) ham CSV'de kimlik yerine kısa bir kodla yazılır.
+5. **Bilgisayarda çalışma:** Uygulama okul bilgisayarında yerel çalıştırıldığında veri o bilgisayarın diskinde kalır. Taşınabilir bellek yalnızca uygulamayı taşımak içindir; veri klasörü bellekte bırakılmamalı, çalışma sonrası CSV alınıp veri silinmelidir.
+6. Bu modda bildirim ve mesajlaşma (serbest metin) modülleri kullanılmaz.
+
+Bu çalışma için araştırma izni (MEB) ve veli bilgilendirme/onayı ayrıca alınmalıdır.
+
 ## 5. Saklama süreleri (öneri)
 
 | Veri | Öneri |
@@ -68,4 +81,4 @@ Silme ve anonimleştirme işleri prototipte **uygulanmamıştır**; pilot önces
 - [ ] Mobil uygulamada cihaz üzerinde saklanan token'ların (SecureStore) cihaz kaybı senaryosu: uzaktan oturum kapatma özelliği eklenmeli
 
 ---
-*Son güncelleme: 2026-12-04 — teknik taslak, hukuki inceleme bekliyor.*
+*Son güncelleme: 2026-12-09 — teknik taslak, hukuki inceleme bekliyor.*

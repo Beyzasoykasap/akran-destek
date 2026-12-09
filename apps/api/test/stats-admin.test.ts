@@ -234,3 +234,30 @@ describe("senaryo CSV dışa aktarma", () => {
     expect(rawLines.join("\n")).not.toMatch(/ogrenci\d@demo|Elif|Zeynep|Mert|Defne/);
   });
 });
+
+describe("senaryo sonuçları okul izolasyonu", () => {
+  it("başka okulun yöneticisi bu okulun sınıflarını, sayımlarını ve ham verisini göremez", async () => {
+    const email = `izole-${Date.now()}@test.okul`;
+    const reg = await request(app).post("/auth/register/school").send({ schoolName: "İzolasyon Test Okulu", displayName: "Müdür", email, password: "123456" });
+    expect(reg.status).toBe(201);
+    const other = reg.body.accessToken as string;
+
+    const res = await request(app).get("/stats/scenarios").set(auth(other));
+    expect(res.status).toBe(200);
+    // senaryo içerikleri ortaktır ama hiçbir sınıf/sayım demo okuldan sızmaz
+    for (const s of res.body.scenarios) {
+      expect(s.classes).toEqual([]);
+      expect(s.total).toBeNull();
+    }
+
+    const raw = await request(app).get("/stats/scenarios/raw.csv").set(auth(other));
+    expect(raw.status).toBe(200);
+    expect(raw.text.slice(1).trim().split("\r\n")).toHaveLength(1); // yalnızca başlık satırı
+
+    // demo okulun bir sınıfını filtre olarak vermek de veri döndürmez
+    const ov = await request(app).get("/admin/overview").set(auth(admin));
+    const demoClass = ov.body.classes[0].id as string;
+    const filtered = await request(app).get(`/stats/scenarios?classId=${demoClass}`).set(auth(other));
+    for (const s of filtered.body.scenarios) expect(s.classes).toEqual([]);
+  });
+});
