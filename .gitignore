@@ -47,5 +47,5 @@ AGENTS.md
 .aider*
 
 # yerel paket (derleme çıktısı ve çalışma verisi)
-paket/
-veri/
+/paket/
+/veri/

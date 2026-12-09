@@ -38,6 +38,19 @@ const standalone = join(root, "apps/web/.next/standalone");
 cpSync(standalone, join(out, "app/web"), { recursive: true, dereference: true });
 cpSync(join(root, "apps/web/.next/static"), join(out, "app/web/apps/web/.next/static"), { recursive: true });
 if (existsSync(join(root, "apps/web/public"))) cpSync(join(root, "apps/web/public"), join(out, "app/web/apps/web/public"), { recursive: true });
+// pnpm'de next'in bağımlılıkları (styled-jsx, @swc/helpers, postcss...) .pnpm içinde next'in yanında durur; next
+// kopyalanınca bu yan bağlantı kaybolur. Aynı bağımlılıkları apps/web/node_modules altına da yerleştir.
+{
+  const pnpmDir = join(out, "app/web/node_modules/.pnpm");
+  const nextDir = readdirSync(pnpmDir).find((n) => n.startsWith("next@"));
+  const sib = join(pnpmDir, nextDir, "node_modules");
+  const dest = join(out, "app/web/apps/web/node_modules");
+  for (const n of readdirSync(sib)) {
+    if (n === "next") continue;
+    const names = n.startsWith("@") ? readdirSync(join(sib, n)).map((m) => join(n, m)) : [n];
+    for (const m of names) if (!existsSync(join(dest, m))) cpSync(join(sib, m), join(dest, m), { recursive: true, dereference: true });
+  }
+}
 // derleme makinesine özgü (Linux) ikili dosyalar Windows'ta işe yaramaz ve yer kaplar
 for (const dir of ["node_modules/@next", "node_modules/@img"]) {
   const base = join(out, "app/web", dir);

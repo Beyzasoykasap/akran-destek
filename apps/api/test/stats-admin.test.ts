@@ -261,3 +261,66 @@ describe("senaryo sonuçları okul izolasyonu", () => {
     for (const s of filtered.body.scenarios) expect(s.classes).toEqual([]);
   });
 });
+
+describe("ham CSV içe aktarma", () => {
+  const uniq = Date.now().toString(36).slice(-4);
+  const rawText = async (t: string) => (await request(app).get("/stats/scenarios/raw.csv").set(auth(t)).buffer(true).parse((r, cb) => { let s = ""; r.setEncoding("utf8"); r.on("data", (x) => (s += x)); r.on("end", () => cb(null, s)); })).body as string;
+
+  it("başka bilgisayarın ham CSV'sini ekler; kaynaklar çakışmaz; aynı kaynak tekrar yüklenince çoğalmaz; hatalar raporlanır", async () => {
+    const className = `6-I${uniq}`;
+    const c = await request(app).post("/admin/classes").set(auth(admin)).send({ name: className, gradeLevel: 6 });
+    const b = await request(app).post(`/admin/classes/${c.body.id}/bulk-students`).set(auth(admin)).send({ count: 3 });
+    const accs = b.body.accounts as { username: string; password: string }[];
+    const tokens = await Promise.all(accs.map(async (a) => (await request(app).post("/auth/login").send({ email: a.username, password: a.password })).body.accessToken as string));
+    const list = await request(app).get("/content?kind=scenario").set(auth(tokens[0]));
+    const sc = list.body.find((x: { title: string }) => x.title === "Yeni Gelen") as { id: string };
+    const d = await request(app).get(`/content/${sc.id}`).set(auth(tokens[0]));
+    const o = (d.body.body.nodes[d.body.body.start].choices as { next: string }[]).map((x) => x.next);
+    await request(app).post(`/content/${sc.id}/progress`).set(auth(tokens[0])).send({ position: 1, completed: false, choices: { tried: [o[0]] } });
+    await request(app).post(`/content/${sc.id}/progress`).set(auth(tokens[1])).send({ position: 2, completed: true, choices: { tried: [o[1], o[2]] } });
+
+    const all = (await rawText(admin)).replace(/^﻿/, "").trim().split("\r\n");
+    const csv = [all[0], ...all.filter((l) => l.startsWith(`${className};`))].join("\r\n") + "\r\n";
+    expect(csv.trim().split("\r\n")).toHaveLength(3); // başlık + 2 öğrenci
+
+    const imp = (source: string, text = csv, token = admin) => request(app).post("/stats/scenarios/import").set(auth(token)).send({ csv: text, source });
+    const r1 = await imp(`pcx${uniq}`);
+    expect(r1.status).toBe(200);
+    expect(r1.body).toMatchObject({ rows: 2, imported: 2, createdStudents: 2, createdClasses: 0 });
+
+    // aynı kaynak tekrar: çoğalmaz
+    const r2 = await imp(`pcx${uniq}`);
+    expect(r2.body).toMatchObject({ imported: 2, createdStudents: 0 });
+    // farklı kaynak: aynı kullanıcı adları ayrı öğrenciler olur
+    const r3 = await imp(`pcy${uniq}`);
+    expect(r3.body).toMatchObject({ imported: 2, createdStudents: 2 });
+
+    const after = (await rawText(admin)).split("\r\n").filter((l) => l.startsWith(`${className};`));
+    expect(after).toHaveLength(2 + 4); // 2 özgün + pcx(2) + pcy(2)
+    const moved = after.filter((l) => l.includes(`~pcx${uniq};`));
+    expect(moved).toHaveLength(2);
+    // seçimler ve tamamlama korunur
+    const second = moved.find((l) => l.split(";")[7] === "2")!;
+    expect(second.split(";")[8]).toBe("1");
+
+    // yeni sınıf adı otomatik oluşturulur ve doğru kademeye düşer
+    const newClass = `9-Z${uniq}`;
+    const csv2 = csv.replace(new RegExp(`^${className};`, "gm"), `${newClass};`);
+    const r4 = await imp(`pcz${uniq}`, csv2);
+    expect(r4.body).toMatchObject({ createdClasses: 1, createdStudents: 2 });
+    const ov = await request(app).get("/admin/overview").set(auth(admin));
+    expect(ov.body.classes.find((x: { name: string }) => x.name === newClass)).toMatchObject({ gradeLevel: 9, ageGroup: "high" });
+
+    // hatalar: bilinmeyen senaryo satırı atlanır ve raporlanır
+    const bad = csv.replaceAll("Yeni Gelen", "Olmayan Senaryo");
+    const r5 = await imp(`pcb${uniq}`, bad);
+    expect(r5.body.imported).toBe(0);
+    expect(r5.body.errors[0]).toMatch(/^Satır 2: bilinmeyen senaryo/);
+  });
+
+  it("yanlış biçim, yetkisiz kullanıcı ve geçersiz kaynak adı reddedilir", async () => {
+    expect((await request(app).post("/stats/scenarios/import").set(auth(admin)).send({ csv: "a;b\r\n1;2\r\n", source: "pc1" })).status).toBe(400);
+    expect((await request(app).post("/stats/scenarios/import").set(auth(counselor)).send({ csv: "x", source: "pc1" })).status).toBe(403);
+    expect((await request(app).post("/stats/scenarios/import").set(auth(admin)).send({ csv: "x", source: "../etc" })).status).toBe(400);
+  });
+});

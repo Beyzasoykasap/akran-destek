@@ -1,0 +1,53 @@
+﻿AKRAN DESTEK - YEREL KULLANIM KILAVUZU
+
+1) HAZIRLIK
+   - Zip'ten çıkan "akran-destek" klasörünü bilgisayarın diskine kopyalayın (örn. Masaüstü).
+   - Uygulamayı doğrudan flash bellekten çalıştırmayın (yavaştır). Flash yalnızca taşımak içindir.
+
+2) BAŞLATMA
+   a) Tek bilgisayarda kullanım: "baslat-yerel.bat" dosyasına çift tıklayın.
+      Siyah bir pencere açılır, "UYGULAMA HAZIR" yazınca tarayıcı kendiliğinden açılır.
+      Bu yöntem yönetici izni gerektirmez; her bilgisayar kendi verisini tutar.
+   b) Aynı ağdaki birden çok bilgisayar bir bilgisayara bağlanacaksa: o bilgisayarda
+      "baslat-ag.bat" dosyasına çift tıklayın. Windows güvenlik duvarı izin sorarsa
+      "Erişime izin ver" deyin (yönetici gerekebilir). Ekranda "Diğer bilgisayar:" yanında
+      yazan adresi (örn. http://192.168.1.20:3000) diğer bilgisayarların tarayıcısına yazın.
+      İzin verilemiyorsa veya bağlanılamıyorsa 2a yöntemini kullanın.
+   - Siyah pencereyi çalışma boyunca KAPATMAYIN. Bitirince pencerede Ctrl+C yapın veya kapatın.
+
+3) İLK KURULUM (yalnızca ilk açılışta)
+   - Klasörde "ILK-KURULUM-BILGILERI.txt" oluşur: yönetici e-postası ve şifresi. Not alıp dosyayı silin.
+   - Yönetici ile giriş yapın > "Sınıf ekle" ile sınıfları oluşturun (ortaokul: 5-8, lise: 9-12. sınıf).
+   - "Toplu öğrenci hesabı" bölümünde sınıfı ve öğrenci sayısını girip "Hesapları üret" deyin.
+     "Yazdır" ile listeyi alın; her öğrenciye bir kullanıcı adı ve şifre verin.
+   - Hangi kodun hangi öğrencide olduğunu yalnızca kâğıtta tutun, bilgisayara yazmayın.
+
+4) ÖĞRENCİLER
+   - Giriş sayfasında kullanıcı adı (örn. 7b-001) ve şifreyi yazar, "Senaryolar" bölümünden senaryoları çözer.
+   - Ortaokul ve lise öğrencileri farklı senaryolar görür.
+
+5) SONUÇLAR
+   - Yönetici ile giriş yapın > "Senaryo sonuçları". Sınıflar arası ve senaryolar arası grafikler görünür.
+   - En az 5 öğrencinin başlamadığı sınıfın sonucu gizlenir.
+   - "Özet CSV indir": sayımlar. "Ham veri CSV": öğrenci kodu başına satır. Excel'de açılır.
+
+6) BİRDEN ÇOK BİLGİSAYARIN SONUÇLARINI TOPLAMAK (2a yöntemi kullanıldıysa)
+   - Her bilgisayarda "Ham veri CSV" indirin.
+   - Sonuçları toplayacağınız bilgisayarda yönetici ile giriş yapın > "Senaryo sonuçları" > "Ham CSV içe aktar"
+     ile dosyaları tek tek yükleyin. Her dosya için o bilgisayarı tanıtan bir "kaynak adı" yazın (örn. lab1-pc3).
+     Aynı kaynak adıyla aynı dosyayı iki kez yüklemek sonuçları bozmaz.
+   - Farklı bilgisayarlarda aynı kullanıcı adı (örn. 7b-01) farklı öğrencilere verilmiş olabileceği için, içe aktarılan
+     her öğrenci ayrı sayılır (kullanıcı adının sonuna ~kaynak eklenir). Bu hesaplarla giriş yapılamaz.
+   - Not: Sınıflar farklı bilgisayarlarda aynı adla (örn. 7-B) oluşturulduysa sonuçlar tek sınıfta birleşir.
+
+7) BİTİRİRKEN VERİLERİ TEMİZLEME
+   - Önce CSV dosyalarını indirdiğinizden emin olun.
+   - "sifirla.bat": verileri "veri-yedek-..." klasörüne taşır, uygulamayı temiz başlatır.
+   - "verileri-sil.bat": verileri ve yedekleri KALICI siler. Öğrenci cevapları bilgisayarda kalmasın.
+   - Verileri flash belleğe kopyalamayın.
+
+8) SORUN GİDERME
+   - "Port ... kullanımda": uygulama zaten açık olabilir; açık siyah pencereyi kapatıp yeniden deneyin.
+   - İlk açılış 20-40 saniye sürebilir.
+   - Başka bilgisayardan açılmıyorsa: "baslat-ag.bat" ile başlatıldığından ve güvenlik duvarı izninin verildiğinden emin olun.
+   - Antivirüs "node.exe" için uyarı verirse: dosyanın Özellikler > Dijital İmzalar sekmesinde "OpenJS Foundation" görünmelidir.

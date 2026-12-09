@@ -1,6 +1,12 @@
-import { and, asc, eq, gte, sql as dsql } from "drizzle-orm";
+import { and, asc, eq, gte, like, sql as dsql } from "drizzle-orm";
 import { Router } from "express";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { generateCode } from "../lib/codes";
+import { parseCsv } from "../lib/csv";
+import { badRequest } from "../lib/errors";
+import { parseBody } from "../lib/validate";
 import { CASE_STATUSES, CHOICE_KINDS, LABELS, LOCAL_USER_DOMAIN, MIN_GROUP_SIZE, REPORT_TYPES, RISK_LEVELS, type ChoiceKind } from "@akran/shared";
 import { db } from "../db/client";
 import { cases, classes, contentItems, followUps, reports, studentProgress, students, users } from "../db/schema";
@@ -292,6 +298,94 @@ statsRouter.get("/scenarios/raw.csv", requireRole("admin"), async (req, res, nex
       ]);
     }
     sendCsv(res, "senaryo-ham-veri.csv", ["sinif", "kullanici_adi", "senaryo", "kademe", "ilk_secim", "ilk_secim_etiketi", "denenen_yollar", "yol_sayisi", "tamamlandi"], out);
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ---------- Ham CSV içe aktarma (yedek model: birden çok bilgisayarın sonuçlarını birleştirme) ----------
+
+const RAW_HEADER = ["sinif", "kullanici_adi", "senaryo", "kademe", "ilk_secim", "ilk_secim_etiketi", "denenen_yollar", "yol_sayisi", "tamamlandi"];
+
+/**
+ * Başka bir bilgisayardan alınan ham CSV'yi bu veritabanına ekler (yalnızca admin).
+ * - Aynı kullanıcı adı farklı bilgisayarlarda farklı öğrencilere verilmiş olabilir; bu yüzden içe aktarılan her
+ *   öğrenci "<kullanıcı adı>~<kaynak>" adıyla ayrı bir hesap olur (kaynak = bilgisayar/dosya adı). Sınıflar ad üzerinden birleşir.
+ * - Aynı kaynak adıyla aynı dosyayı yeniden yüklemek kayıtları ezer, çoğaltmaz.
+ * - Senaryo başlığı ve seçenek metniyle eşleştirilir (id'ler kuruluma özgüdür). İçe aktarılan hesaplara giriş yapılamaz.
+ */
+statsRouter.post("/scenarios/import", requireRole("admin"), async (req, res, next) => {
+  try {
+    const input = parseBody(req, z.object({ csv: z.string().min(1), source: z.string().trim().min(1).max(30).regex(/^[\p{L}\p{N}_-]+$/u, "Kaynak adı yalnızca harf, rakam, - ve _ içerebilir") }));
+    const schoolId = req.user!.schoolId;
+    const table = parseCsv(input.csv);
+    if (table.length === 0 || table[0].join(";") !== RAW_HEADER.join(";")) throw badRequest("Bu dosya 'Ham veri CSV' biçiminde değil (başlık satırı uyuşmuyor)");
+
+    const scenarios = await db.query.contentItems.findMany({ where: eq(contentItems.kind, "scenario") });
+    const scenarioByTitle = new Map(
+      scenarios.map((sc) => {
+        const body = sc.body as { start?: string; nodes?: Record<string, { choices?: { text: string; next: string }[] }> };
+        const opts = new Map((body.start ? body.nodes?.[body.start]?.choices ?? [] : []).map((c) => [c.text, c.next]));
+        return [sc.title, { id: sc.id, opts }];
+      }),
+    );
+
+    const result = { rows: table.length - 1, imported: 0, createdStudents: 0, createdClasses: 0, errors: [] as string[] };
+    const err = (line: number, msg: string) => {
+      if (result.errors.length < 10) result.errors.push(`Satır ${line}: ${msg}`);
+    };
+    const hash = await bcrypt.hash(randomBytes(16).toString("hex"), 10); // içe aktarılan hesaplara giriş yapılamaz
+
+    await db.transaction(async (tx) => {
+      const classRows = await tx.query.classes.findMany({ where: eq(classes.schoolId, schoolId) });
+      const classByName = new Map(classRows.map((c) => [c.name, c]));
+      const suffix = `~${input.source}${LOCAL_USER_DOMAIN}`;
+      const existing = await tx.select({ id: users.id, email: users.email }).from(users).where(and(eq(users.schoolId, schoolId), like(users.email, `%${suffix}`)));
+      const userByEmail = new Map(existing.map((u) => [u.email, u.id]));
+
+      for (let i = 1; i < table.length; i++) {
+        const line = i + 1;
+        const [className, username, title, kademe, , , paths, , done] = table[i];
+        const sc = scenarioByTitle.get(title);
+        if (!className || !username || !sc) {
+          err(line, !sc ? `bilinmeyen senaryo "${title}"` : "sınıf veya kullanıcı adı boş");
+          continue;
+        }
+        const tried = paths ? paths.split(" | ").map((t) => sc.opts.get(t)) : [];
+        if (tried.length === 0 || tried.some((t) => !t)) {
+          err(line, "seçenek metni bu kurulumdaki senaryoyla eşleşmiyor");
+          continue;
+        }
+
+        let cls = classByName.get(className);
+        if (!cls) {
+          const g = Number(className.match(/^\d{1,2}/)?.[0]);
+          const gradeLevel = g >= 5 && g <= 12 ? g : kademe === "Lise" ? 9 : 6;
+          [cls] = await tx
+            .insert(classes)
+            .values({ schoolId, name: className, gradeLevel, ageGroup: gradeLevel <= 8 ? "middle" : "high", code: generateCode(8) })
+            .returning();
+          classByName.set(className, cls);
+          result.createdClasses++;
+        }
+
+        const email = `${username}${suffix}`;
+        let userId = userByEmail.get(email);
+        if (!userId) {
+          const [u] = await tx.insert(users).values({ schoolId, role: "student", email, passwordHash: hash, displayName: `${username}~${input.source}` }).returning({ id: users.id });
+          await tx.insert(students).values({ userId: u.id, classId: cls.id, ageGroup: cls.ageGroup, parentLinkCode: generateCode(8) });
+          userByEmail.set(email, u.id);
+          userId = u.id;
+          result.createdStudents++;
+        }
+
+        const values = { studentId: userId, contentId: sc.id, position: tried.length, completedAt: done === "1" ? new Date() : null, choices: { tried: tried as string[] } };
+        await tx.insert(studentProgress).values(values).onConflictDoUpdate({ target: [studentProgress.studentId, studentProgress.contentId], set: { position: values.position, completedAt: values.completedAt, choices: values.choices, updatedAt: new Date() } });
+        result.imported++;
+      }
+    });
+
+    res.json(result);
   } catch (e) {
     next(e);
   }
