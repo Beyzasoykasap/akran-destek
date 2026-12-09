@@ -38,8 +38,8 @@ export default function LoginPage() {
           <p className="mt-1 text-body text-ink-2">Hesabınla giriş yap.</p>
         </div>
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <Field label="E-posta">
-            <input className={inputCls} type="email" placeholder="ad@okul.k12.tr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <Field label="Kullanıcı adı veya e-posta">
+            <input className={inputCls} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder="7b-001 veya ad@okul.k12.tr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
           </Field>
           <Field label="Şifre">
             <input className={inputCls} type="password" placeholder="Şifren" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />

@@ -74,3 +74,37 @@ describe("okul kaydı", () => {
     expect(stats.body.reports.total).toBe(0);
   });
 });
+
+describe("toplu öğrenci hesabı", () => {
+  it("admin sınıf için hesap üretir, kullanıcı adıyla giriş yapılır, numaralandırma devam eder", async () => {
+    const ov = await request(app).get("/admin/overview").set(auth(admin));
+    const cls = ov.body.classes[0] as { id: string; name: string };
+
+    const r1 = await request(app).post(`/admin/classes/${cls.id}/bulk-students`).set(auth(admin)).send({ count: 3 });
+    expect(r1.status).toBe(201);
+    expect(r1.body.accounts).toHaveLength(3);
+    const first = r1.body.accounts[0] as { username: string; password: string };
+    expect(first.username).toMatch(/^[a-z0-9]+-\d{3}$/);
+    expect(first.password).toHaveLength(6);
+
+    // kullanıcı adıyla (e-posta alanı olmadan) giriş
+    const ok = await request(app).post("/auth/login").send({ email: first.username, password: first.password });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.role).toBe("student");
+    expect(ok.body.user.displayName).toBe(first.username);
+    const bad = await request(app).post("/auth/login").send({ email: first.username, password: "yanlis1" });
+    expect(bad.status).toBe(401);
+
+    // ikinci üretim kaldığı yerden devam eder, çakışmaz
+    const r2 = await request(app).post(`/admin/classes/${cls.id}/bulk-students`).set(auth(admin)).send({ count: 2 });
+    const all = [...r1.body.accounts, ...r2.body.accounts].map((a: { username: string }) => a.username);
+    expect(new Set(all).size).toBe(5);
+  });
+
+  it("yalnızca admin üretir; sınır dışı sayı reddedilir", async () => {
+    const ov = await request(app).get("/admin/overview").set(auth(admin));
+    const id = ov.body.classes[0].id as string;
+    expect((await request(app).post(`/admin/classes/${id}/bulk-students`).set(auth(counselor)).send({ count: 2 })).status).toBe(403);
+    expect((await request(app).post(`/admin/classes/${id}/bulk-students`).set(auth(admin)).send({ count: 500 })).status).toBe(400);
+  });
+});

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import {
+  loginIdentifierToEmail,
   loginSchema,
   registerParentSchema,
   registerSchoolSchema,
@@ -150,9 +151,9 @@ authRouter.post("/register/staff", async (req, res, next) => {
 authRouter.post("/login", async (req, res, next) => {
   try {
     const input = parseBody(req, loginSchema);
-    const user = await db.query.users.findFirst({ where: eq(users.email, input.email) });
+    const user = await db.query.users.findFirst({ where: eq(users.email, loginIdentifierToEmail(input.email)) });
     if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
-      throw unauthorized("E-posta veya şifre hatalı");
+      throw unauthorized("Kullanıcı adı/e-posta veya şifre hatalı");
     }
     res.json(issueTokens(user));
   } catch (e) {

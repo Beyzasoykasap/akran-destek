@@ -68,3 +68,12 @@ export const LABELS = {
     parent_guide: "Veli Rehberi",
   },
 } as const;
+
+/** Toplu üretilen öğrenci hesaplarında kullanıcı adının tamamlandığı sahte e-posta alanı (örn. 7b-001 -> 7b-001@yerel.okul) */
+export const LOCAL_USER_DOMAIN = "@yerel.okul";
+
+/** Girişte "@" içermeyen girdi kullanıcı adı sayılır ve yerel alanla tamamlanır */
+export function loginIdentifierToEmail(identifier: string): string {
+  const id = identifier.trim();
+  return id.includes("@") ? id : `${id.toLowerCase()}${LOCAL_USER_DOMAIN}`;
+}

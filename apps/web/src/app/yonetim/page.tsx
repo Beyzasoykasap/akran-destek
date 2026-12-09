@@ -12,6 +12,33 @@ type Overview = {
   users: { id: string; role: Role; displayName: string; email: string; createdAt: string; className: string | null }[];
 };
 
+type BulkResult = { className: string; accounts: { username: string; password: string }[] };
+
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** Şifre listesini yalnızca liste içeren yeni bir pencerede yazdırır */
+function printAccounts(b: BulkResult) {
+  const w = window.open("", "_blank");
+  if (!w) return;
+  const rows = b.accounts.map((a) => `<tr><td>${esc(a.username)}</td><td>${esc(a.password)}</td></tr>`).join("");
+  w.document.write(
+    `<!doctype html><meta charset="utf-8"><title>${esc(b.className)} hesap listesi</title><style>body{font-family:sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:6px 14px;font:16px monospace;text-align:left}th{font-family:sans-serif}</style><h2>Sınıf ${esc(b.className)} - kullanıcı adı ve şifre listesi</h2><table><tr><th>Kullanıcı adı</th><th>Şifre</th></tr>${rows}</table>`,
+  );
+  w.document.close();
+  w.focus();
+  w.print();
+}
+
+function downloadAccountsCsv(b: BulkResult) {
+  const csv = "\uFEFFsinif,kullanici_adi,sifre\n" + b.accounts.map((a) => `${b.className},${a.username},${a.password}`).join("\n") + "\n";
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `hesaplar-${b.className}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function Code({ value }: { value: string }) {
   const [ok, setOk] = useState(false);
   return (
@@ -36,6 +63,10 @@ export default function AdminPage() {
   const [grade, setGrade] = useState("5");
   const [error, setError] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<Role | "">("");
+  const [bulkClass, setBulkClass] = useState("");
+  const [bulkCount, setBulkCount] = useState("25");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulk, setBulk] = useState<BulkResult | null>(null);
 
   const load = () => api<Overview>("/admin/overview").then(setData).catch((e) => setError(e.message));
   useEffect(() => {
@@ -52,6 +83,22 @@ export default function AdminPage() {
       await load();
     } catch (err) {
       setError((err as Error).message);
+    }
+  }
+
+  async function generateBulk(e: React.FormEvent) {
+    e.preventDefault();
+    const classId = bulkClass || data?.classes[0]?.id;
+    if (!classId) return;
+    setError(null);
+    setBulkBusy(true);
+    try {
+      setBulk(await post<BulkResult>(`/admin/classes/${classId}/bulk-students`, { count: Number(bulkCount) }));
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -149,6 +196,63 @@ export default function AdminPage() {
             <Button type="submit">Sınıf ekle</Button>
           </form>
         </Card>
+
+        {data && data.classes.length > 0 && (
+          <Card>
+            <p className="font-medium">Toplu öğrenci hesabı</p>
+            <p className="mt-1 text-[14px] text-ink-2">
+              Ad ve e-posta olmadan, 7b-001 gibi kullanıcı adı ve rastgele şifreyle hesap üretir. Şifreler yalnızca bu ekranda görünür; listeyi hemen yazdırın veya indirin. Kimin hangi hesabı aldığını kâğıtta tutun, uygulamaya yazmayın.
+            </p>
+            <form onSubmit={generateBulk} className="mt-3 flex flex-wrap items-end gap-2">
+              <Field label="Sınıf">
+                <select className={inputCls} value={bulkClass || data.classes[0].id} onChange={(e) => setBulkClass(e.target.value)}>
+                  {data.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Hesap sayısı (en çok 60)">
+                <input className={inputCls} type="number" min={1} max={60} value={bulkCount} onChange={(e) => setBulkCount(e.target.value)} required />
+              </Field>
+              <Button type="submit" disabled={bulkBusy}>
+                {bulkBusy ? "Üretiliyor…" : "Hesapları üret"}
+              </Button>
+            </form>
+            {bulk && (
+              <div className="mt-4 border-t border-line pt-4">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <p className="font-medium">
+                    {bulk.className}: {bulk.accounts.length} hesap üretildi
+                  </p>
+                  <Button type="button" variant="secondary" onClick={() => printAccounts(bulk)}>
+                    Yazdır
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => downloadAccountsCsv(bulk)}>
+                    CSV indir
+                  </Button>
+                </div>
+                <table className={tableCls}>
+                  <thead>
+                    <tr>
+                      <th className="py-1">Kullanıcı adı</th>
+                      <th>Şifre</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {bulk.accounts.map((a) => (
+                      <tr key={a.username}>
+                        <td className="py-1 font-mono">{a.username}</td>
+                        <td className="font-mono">{a.password}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        )}
 
         <Card>
           <div className="mb-3 flex items-center justify-between">

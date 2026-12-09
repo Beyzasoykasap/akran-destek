@@ -12,7 +12,8 @@ import {
 // ---------- Auth ----------
 
 export const loginSchema = z.object({
-  email: z.string().email(),
+  /** E-posta ya da toplu üretilmiş hesapların kullanıcı adı (örn. 7b-001). Alan adı mobil uyumluluk için "email" kalır. */
+  email: z.string().trim().min(3).max(160),
   password: z.string().min(6),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
