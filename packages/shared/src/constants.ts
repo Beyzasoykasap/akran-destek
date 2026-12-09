@@ -86,3 +86,6 @@ export function loginIdentifierToEmail(identifier: string): string {
  */
 export const CHOICE_KINDS = ["passive", "support", "seek_help"] as const;
 export type ChoiceKind = (typeof CHOICE_KINDS)[number];
+
+/** Sonuç grafiklerinde bir sınıf/grup için dağılım göstermek için gereken en az öğrenci sayısı (küçük grupta kimlik tahminini önler) */
+export const MIN_GROUP_SIZE = 5;

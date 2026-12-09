@@ -108,3 +108,80 @@ describe("toplu öğrenci hesabı", () => {
     expect((await request(app).post(`/admin/classes/${id}/bulk-students`).set(auth(admin)).send({ count: 500 })).status).toBe(400);
   });
 });
+
+describe("senaryo sonuçları", () => {
+  type Acc = { username: string; password: string };
+  const uniq = Date.now().toString(36).slice(-4);
+
+  async function newClass(name: string, count: number) {
+    const c = await request(app).post("/admin/classes").set(auth(admin)).send({ name, gradeLevel: 6 });
+    const b = await request(app).post(`/admin/classes/${c.body.id}/bulk-students`).set(auth(admin)).send({ count });
+    const tokens: string[] = [];
+    for (const a of b.body.accounts as Acc[]) {
+      const r = await request(app).post("/auth/login").send({ email: a.username, password: a.password });
+      tokens.push(r.body.accessToken);
+    }
+    return { id: c.body.id as string, name, tokens };
+  }
+
+  it("sınıf bazında sayımlar doğru; 5'ten az başlayan sınıfta dağılım gizlenir ve toplamdan hariç tutulur", async () => {
+    const big = await newClass(`6-A${uniq}`, 6);
+    const small = await newClass(`6-B${uniq}`, 3);
+
+    const list = await request(app).get("/content?kind=scenario").set(auth(big.tokens[0]));
+    const sc = list.body.find((c: { title: string }) => c.title === "Yeni Gelen") as { id: string };
+    const detail = await request(app).get(`/content/${sc.id}`).set(auth(big.tokens[0]));
+    const [bystander, intervene, report] = (detail.body.body.nodes[detail.body.body.start].choices as { next: string }[]).map((c) => c.next);
+
+    const save = (t: string, tried: string[], completed = false) =>
+      request(app).post(`/content/${sc.id}/progress`).set(auth(t)).send({ position: tried.length, completed, choices: { tried } });
+    // büyük sınıf: 6 öğrenciden 5'i başladı
+    await save(big.tokens[0], [bystander], true);
+    await save(big.tokens[1], [bystander]);
+    await save(big.tokens[2], [intervene]);
+    await save(big.tokens[3], [report, intervene], true);
+    await save(big.tokens[4], [intervene]);
+    // küçük sınıf: 3 öğrenci başladı
+    for (const t of small.tokens) await save(t, [bystander]);
+
+    const res = await request(app).get("/stats/scenarios").set(auth(counselor));
+    expect(res.status).toBe(200);
+    expect(res.body.minGroupSize).toBe(5);
+    const s = res.body.scenarios.find((x: { id: string }) => x.id === sc.id);
+    expect(s.options.map((o: { kind: string }) => o.kind)).toEqual(["passive", "support", "seek_help"]);
+
+    const b = s.classes.find((c: { classId: string }) => c.classId === big.id);
+    expect(b.suppressed).toBe(false);
+    expect(b.enrolled).toBe(6);
+    expect(b.started).toBe(5);
+    expect(b.completed).toBe(2);
+    expect(b.retried).toBe(1);
+    expect(b.first).toEqual({ [bystander]: 2, [intervene]: 2, [report]: 1 });
+    expect(b.tried).toEqual({ [bystander]: 2, [intervene]: 3, [report]: 1 });
+    expect(b.firstKinds).toEqual({ passive: 2, support: 2, seek_help: 1 });
+
+    const sm = s.classes.find((c: { classId: string }) => c.classId === small.id);
+    expect(sm.suppressed).toBe(true);
+    expect(sm.started).toBe(3);
+    expect(sm.first).toBeUndefined();
+    expect(sm.tried).toBeUndefined();
+
+    // toplam, gizlenen sınıfı içermez: gösterilen sınıfların toplamına eşit
+    const shown = s.classes.filter((c: { suppressed: boolean }) => !c.suppressed);
+    const sumStarted = shown.reduce((a: number, c: { started: number }) => a + c.started, 0);
+    expect(s.total.started).toBe(sumStarted);
+  });
+
+  it("classId/contentId filtresi çalışır, bireysel veri dönmez", async () => {
+    const all = await request(app).get("/stats/scenarios").set(auth(admin));
+    const first = all.body.scenarios[0];
+    const one = await request(app).get(`/stats/scenarios?contentId=${first.id}`).set(auth(admin));
+    expect(one.body.scenarios).toHaveLength(1);
+    expect(JSON.stringify(all.body)).not.toMatch(/student|email|password|displayName/i);
+  });
+
+  it("yalnızca PDR ve admin görür", async () => {
+    expect((await request(app).get("/stats/scenarios").set(auth(student))).status).toBe(403);
+    expect((await request(app).get("/stats/scenarios")).status).toBe(401);
+  });
+});
