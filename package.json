@@ -22,6 +22,7 @@
     "lint": "pnpm -r lint"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "typescript": "^5.7.2"
   }
 }

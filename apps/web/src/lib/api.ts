@@ -3,6 +3,8 @@ import type { TokenPair } from "@akran/shared";
 /** Web LAN IP'si üzerinden açılınca (telefon, projeksiyon) localhost API'si yerine aynı makineye git */
 function resolveApiUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  // Yerel paket: API aynı origin üzerinden "/api" yoluyla (Next rewrites) erişilir; tek port, CORS yok
+  if (configured.startsWith("/")) return typeof window === "undefined" ? configured : `${window.location.origin}${configured}`;
   if (typeof window === "undefined") return configured;
   const url = new URL(configured);
   const pageHost = window.location.hostname;
