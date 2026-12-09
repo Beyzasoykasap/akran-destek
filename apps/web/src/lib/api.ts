@@ -52,7 +52,7 @@ async function rawFetch(path: string, init: RequestInit, token?: string) {
 }
 
 /** Yetkili istek: access token süresi dolmuşsa refresh dener, sonra tekrar dener */
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let auth = loadAuth();
   let res = await rawFetch(path, init, auth?.accessToken);
 
@@ -71,7 +71,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, body.error ?? `API ${res.status}`, body.details);
   }
-  return res.json() as Promise<T>;
+  return res;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await authedFetch(path, init)).json() as Promise<T>;
+}
+
+/** Yetkili metin/CSV isteği (tarayıcıdan indirme için) */
+export async function apiText(path: string): Promise<string> {
+  return (await authedFetch(path)).text();
 }
 
 export const post = <T>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });

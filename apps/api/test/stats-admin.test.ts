@@ -185,3 +185,52 @@ describe("senaryo sonuçları", () => {
     expect((await request(app).get("/stats/scenarios")).status).toBe(401);
   });
 });
+
+describe("senaryo CSV dışa aktarma", () => {
+  const uniq = Date.now().toString(36).slice(-4);
+
+  it("özet CSV: noktalı virgül, BOM, gizli sınıf işareti; ham CSV yalnızca admin, öğrenci başına satır", async () => {
+    const c = await request(app).post("/admin/classes").set(auth(admin)).send({ name: `6-C${uniq}`, gradeLevel: 6 });
+    const b = await request(app).post(`/admin/classes/${c.body.id}/bulk-students`).set(auth(admin)).send({ count: 2 });
+    const [a1, a2] = b.body.accounts as { username: string; password: string }[];
+    const tok = async (a: { username: string; password: string }) => (await request(app).post("/auth/login").send({ email: a.username, password: a.password })).body.accessToken as string;
+    const t1 = await tok(a1);
+    const list = await request(app).get("/content?kind=scenario").set(auth(t1));
+    const sc = list.body.find((x: { title: string }) => x.title === "Yeni Gelen") as { id: string };
+    const d = await request(app).get(`/content/${sc.id}`).set(auth(t1));
+    const opts = d.body.body.nodes[d.body.body.start].choices as { text: string; next: string }[];
+    await request(app).post(`/content/${sc.id}/progress`).set(auth(t1)).send({ position: 2, completed: true, choices: { tried: [opts[0].next, opts[2].next] } });
+
+    // özet: 2 öğrenci < 5 -> gizli
+    const sum = await request(app).get("/stats/scenarios/export.csv").set(auth(counselor)).buffer(true).parse((r, cb) => { let s = ""; r.setEncoding("utf8"); r.on("data", (x) => (s += x)); r.on("end", () => cb(null, s)); });
+    expect(sum.status).toBe(200);
+    expect(sum.headers["content-type"]).toMatch(/text\/csv/);
+    const text = sum.body as string;
+    expect(text.charCodeAt(0)).toBe(0xfeff);
+    const lines = text.slice(1).trim().split("\r\n");
+    expect(lines[0]).toBe("senaryo;kademe;sinif;kayitli;baslayan;tamamlayan;farkli_yol_deneyen;secenek;secenek_etiketi;ilk_secim_sayisi;ilk_secim_yuzde;denenen_ogrenci_sayisi");
+    const mine = lines.filter((l) => l.includes(`6-C${uniq}`));
+    // sınıf iki ortaokul senaryosunda da listelenir; ikisi de gizli
+    expect(mine).toHaveLength(2);
+    for (const l of mine) expect(l).toContain("gizli (<5 öğrenci)");
+
+    // ham: PDR göremez, admin görür
+    expect((await request(app).get("/stats/scenarios/raw.csv").set(auth(counselor))).status).toBe(403);
+    const raw = await request(app).get("/stats/scenarios/raw.csv").set(auth(admin)).buffer(true).parse((r, cb) => { let s = ""; r.setEncoding("utf8"); r.on("data", (x) => (s += x)); r.on("end", () => cb(null, s)); });
+    expect(raw.status).toBe(200);
+    const rawLines = (raw.body as string).slice(1).trim().split("\r\n");
+    expect(rawLines[0]).toBe("sinif;kullanici_adi;senaryo;kademe;ilk_secim;ilk_secim_etiketi;denenen_yollar;yol_sayisi;tamamlandi");
+    const row = rawLines.find((l) => l.includes(a1.username))!;
+    expect(row).toBeDefined();
+    const cells = row.split(";");
+    expect(cells[1]).toBe(a1.username);
+    expect(cells[4]).toBe(opts[0].text.includes(";") ? `"${opts[0].text}"` : opts[0].text);
+    expect(cells[5]).toBe("Pasif kalma");
+    expect(cells[7]).toBe("2");
+    expect(cells[8]).toBe("1");
+    // başlamamış öğrenci (a2) ham veride yok
+    expect(rawLines.some((l) => l.includes(a2.username))).toBe(false);
+    // takma kod: demo (ad-soyadlı) hesaplar gerçek ad yerine kod- ile yazılır
+    expect(rawLines.join("\n")).not.toMatch(/ogrenci\d@demo|Elif|Zeynep|Mert|Defne/);
+  });
+});

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { CHOICE_KINDS, LABELS, type ChoiceKind } from "@akran/shared";
-import { Badge, Card, ErrorText, tableCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { Badge, Button, Card, ErrorText, tableCls } from "@/components/ui";
+import { api, apiText } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 
 type Counts = Record<string, number>;
 type Option = { next: string; text: string; kind: ChoiceKind | null };
@@ -143,7 +144,22 @@ function ScenarioCard({ s, min }: { s: Scenario; min: number }) {
   );
 }
 
+async function downloadCsv(path: string, filename: string, onError: (m: string) => void) {
+  try {
+    const text = await apiText(path);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    onError((e as Error).message);
+  }
+}
+
 export function ScenarioResults() {
+  const { user } = useAuth();
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -156,9 +172,21 @@ export function ScenarioResults() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-title">Senaryo sonuçları</h2>
-        <p className="mt-1 text-body text-ink-2">Yalnızca sayımlar gösterilir. En az {min} öğrencinin başlamadığı sınıfın dağılımı gizlenir ve toplama katılmaz.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-title">Senaryo sonuçları</h2>
+          <p className="mt-1 text-body text-ink-2">Yalnızca sayımlar gösterilir. En az {min} öğrencinin başlamadığı sınıfın dağılımı gizlenir ve toplama katılmaz.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => downloadCsv("/stats/scenarios/export.csv", "senaryo-sonuclari.csv", setError)}>
+            Özet CSV indir
+          </Button>
+          {user?.role === "admin" && (
+            <Button type="button" variant="secondary" title="Öğrenci başına satır; yalnızca okul yöneticisi" onClick={() => downloadCsv("/stats/scenarios/raw.csv", "senaryo-ham-veri.csv", setError)}>
+              Ham veri CSV
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>

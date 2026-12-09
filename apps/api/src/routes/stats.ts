@@ -1,9 +1,9 @@
 import { and, asc, eq, gte, sql as dsql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import { CASE_STATUSES, CHOICE_KINDS, MIN_GROUP_SIZE, REPORT_TYPES, RISK_LEVELS, type ChoiceKind } from "@akran/shared";
+import { CASE_STATUSES, CHOICE_KINDS, LABELS, LOCAL_USER_DOMAIN, MIN_GROUP_SIZE, REPORT_TYPES, RISK_LEVELS, type ChoiceKind } from "@akran/shared";
 import { db } from "../db/client";
-import { cases, classes, contentItems, followUps, reports, studentProgress, students } from "../db/schema";
+import { cases, classes, contentItems, followUps, reports, studentProgress, students, users } from "../db/schema";
 import { requireAuth, requireRole } from "../lib/auth";
 
 export const statsRouter = Router();
@@ -112,81 +112,186 @@ function addTo(g: Group, other: Group) {
  * Toplam yalnızca gösterilen sınıflardan hesaplanır; böylece toplamdan gizli sınıf çıkarılamaz.
  * Bireysel öğrenci verisi dönmez.
  */
+type ScenarioQuery = { contentId?: string; classId?: string };
+const scenarioQuery = z.object({ contentId: z.string().uuid().optional(), classId: z.string().uuid().optional() });
+
+async function scenarioStats(schoolId: string, q: ScenarioQuery) {
+  const scenarios = await db.query.contentItems.findMany({
+    where: and(eq(contentItems.kind, "scenario"), q.contentId ? eq(contentItems.id, q.contentId) : undefined),
+    orderBy: [asc(contentItems.ageGroup), asc(contentItems.order)],
+  });
+  const schoolClasses = await db.query.classes.findMany({
+    where: and(eq(classes.schoolId, schoolId), q.classId ? eq(classes.id, q.classId) : undefined),
+    orderBy: [asc(classes.gradeLevel), asc(classes.name)],
+  });
+  const enrolled = await db
+    .select({ classId: students.classId, n: dsql<number>`count(*)` })
+    .from(students)
+    .groupBy(students.classId);
+  const enrolledBy = new Map(enrolled.map((e) => [e.classId, Number(e.n)]));
+
+  const progress = await db
+    .select({ contentId: studentProgress.contentId, classId: students.classId, completedAt: studentProgress.completedAt, choices: studentProgress.choices })
+    .from(studentProgress)
+    .innerJoin(students, eq(students.userId, studentProgress.studentId))
+    .innerJoin(classes, eq(classes.id, students.classId))
+    .where(eq(classes.schoolId, schoolId));
+
+  const out = scenarios.map((sc) => {
+    const body = sc.body as { start?: string; nodes?: Record<string, { choices?: { text: string; next: string; kind?: string }[] }> };
+    const start = body.start ? body.nodes?.[body.start] : undefined;
+    const options: Option[] = (start?.choices ?? []).map((c) => ({
+      next: c.next,
+      text: c.text,
+      kind: (CHOICE_KINDS as readonly string[]).includes(c.kind ?? "") ? (c.kind as ChoiceKind) : null,
+    }));
+    const kindOf = new Map(options.map((o) => [o.next, o.kind]));
+
+    const perClass = new Map<string, Group>();
+    for (const row of progress) {
+      if (row.contentId !== sc.id) continue;
+      const g = perClass.get(row.classId) ?? emptyGroup(options);
+      perClass.set(row.classId, g);
+      const tried = Array.isArray((row.choices as { tried?: unknown } | null)?.tried) ? ((row.choices as { tried: string[] }).tried) : [];
+      g.started++;
+      if (row.completedAt) g.completed++;
+      if (tried.length > 1) g.retried++;
+      if (tried.length > 0) {
+        g.first[tried[0]] = (g.first[tried[0]] ?? 0) + 1;
+        const kind = kindOf.get(tried[0]);
+        if (kind) g.firstKinds[kind]++;
+      }
+      for (const t of new Set(tried)) g.tried[t] = (g.tried[t] ?? 0) + 1;
+    }
+
+    const total = emptyGroup(options);
+    const classRows = schoolClasses
+      .filter((c) => c.ageGroup === sc.ageGroup)
+      .map((c) => {
+        const g = perClass.get(c.id) ?? emptyGroup(options);
+        const base = { classId: c.id, className: c.name, ageGroup: c.ageGroup, enrolled: enrolledBy.get(c.id) ?? 0, started: g.started };
+        if (g.started < MIN_GROUP_SIZE) return { ...base, suppressed: true as const };
+        addTo(total, g);
+        return { ...base, suppressed: false as const, completed: g.completed, retried: g.retried, first: g.first, tried: g.tried, firstKinds: g.firstKinds };
+      });
+
+    return {
+      id: sc.id,
+      title: sc.title,
+      ageGroup: sc.ageGroup,
+      options,
+      classes: classRows,
+      total: total.started >= MIN_GROUP_SIZE ? total : null,
+    };
+  });
+  return out;
+}
+
 statsRouter.get("/scenarios", async (req, res, next) => {
   try {
-    const q = z.object({ contentId: z.string().uuid().optional(), classId: z.string().uuid().optional() }).parse(req.query);
-    const schoolId = req.user!.schoolId;
+    const out = await scenarioStats(req.user!.schoolId, scenarioQuery.parse(req.query));
+    res.json({ minGroupSize: MIN_GROUP_SIZE, scenarios: out });
+  } catch (e) {
+    next(e);
+  }
+});
 
+// ---------- CSV dışa aktarma ----------
+
+/** Türkçe Excel ondalık virgül kullandığı için ayraç noktalı virgüldür; UTF-8 BOM ile Türkçe karakterler doğru açılır. */
+const csvCell = (v: string | number | null | undefined) => {
+  let t = v == null ? "" : String(v);
+  if (typeof v === "string" && /^[=+\-@]/.test(t)) t = `'${t}`; // formül enjeksiyonunu önle
+  return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+
+function sendCsv(res: import("express").Response, filename: string, header: string[], rows: (string | number | null)[][]) {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.send("\uFEFF" + [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n");
+}
+
+/** Özet CSV (PDR/admin): senaryo × sınıf × seçenek sayımları; MIN_GROUP_SIZE'dan küçük sınıflar gizli işaretlenir. */
+statsRouter.get("/scenarios/export.csv", async (req, res, next) => {
+  try {
+    const out = await scenarioStats(req.user!.schoolId, scenarioQuery.parse(req.query));
+    const rows: (string | number | null)[][] = [];
+    for (const sc of out) {
+      for (const c of sc.classes) {
+        const base = [sc.title, sc.ageGroup ? LABELS.ageGroup[sc.ageGroup] : "", c.className, c.enrolled, c.started];
+        if (c.suppressed) {
+          rows.push([...base, null, null, `gizli (<${MIN_GROUP_SIZE} öğrenci)`, null, null, null, null, null]);
+          continue;
+        }
+        const n = Object.values(c.first).reduce((a, b) => a + b, 0);
+        for (const o of sc.options) {
+          const v = c.first[o.next] ?? 0;
+          rows.push([...base, c.completed, c.retried, o.text, o.kind ? LABELS.choiceKind[o.kind] : "", v, n ? Math.round((1000 * v) / n) / 10 : 0, c.tried[o.next] ?? 0]);
+        }
+      }
+    }
+    sendCsv(res, "senaryo-sonuclari.csv", ["senaryo", "kademe", "sinif", "kayitli", "baslayan", "tamamlayan", "farkli_yol_deneyen", "secenek", "secenek_etiketi", "ilk_secim_sayisi", "ilk_secim_yuzde", "denenen_ogrenci_sayisi"], rows);
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * Ham CSV (yalnızca admin): öğrenci başına satır. Kullanıcı adı yalnızca toplu üretilmiş hesaplar için yazılır
+ * (örn. 7b-001); ad-soyadla kayıtlı hesaplar kimlik yerine kısa bir takma kodla yazılır.
+ * Bilgisayarlar arası sonuç birleştirmek için senaryo başlığı ve seçenek metni kullanılır (id'ler kuruluma özgüdür).
+ */
+statsRouter.get("/scenarios/raw.csv", requireRole("admin"), async (req, res, next) => {
+  try {
+    const q = scenarioQuery.parse(req.query);
+    const schoolId = req.user!.schoolId;
     const scenarios = await db.query.contentItems.findMany({
       where: and(eq(contentItems.kind, "scenario"), q.contentId ? eq(contentItems.id, q.contentId) : undefined),
-      orderBy: [asc(contentItems.ageGroup), asc(contentItems.order)],
     });
-    const schoolClasses = await db.query.classes.findMany({
-      where: and(eq(classes.schoolId, schoolId), q.classId ? eq(classes.id, q.classId) : undefined),
-      orderBy: [asc(classes.gradeLevel), asc(classes.name)],
-    });
-    const enrolled = await db
-      .select({ classId: students.classId, n: dsql<number>`count(*)` })
-      .from(students)
-      .groupBy(students.classId);
-    const enrolledBy = new Map(enrolled.map((e) => [e.classId, Number(e.n)]));
+    const byId = new Map(scenarios.map((sc) => {
+      const body = sc.body as { start?: string; nodes?: Record<string, { choices?: { text: string; next: string; kind?: string }[] }> };
+      const opts = new Map((body.start ? body.nodes?.[body.start]?.choices ?? [] : []).map((c) => [c.next, c]));
+      return [sc.id, { sc, opts }];
+    }));
 
-    const progress = await db
-      .select({ contentId: studentProgress.contentId, classId: students.classId, completedAt: studentProgress.completedAt, choices: studentProgress.choices })
+    const rows = await db
+      .select({
+        contentId: studentProgress.contentId,
+        email: users.email,
+        userId: users.id,
+        className: classes.name,
+        classId: classes.id,
+        completedAt: studentProgress.completedAt,
+        choices: studentProgress.choices,
+      })
       .from(studentProgress)
       .innerJoin(students, eq(students.userId, studentProgress.studentId))
+      .innerJoin(users, eq(users.id, students.userId))
       .innerJoin(classes, eq(classes.id, students.classId))
-      .where(eq(classes.schoolId, schoolId));
+      .where(and(eq(classes.schoolId, schoolId), q.classId ? eq(classes.id, q.classId) : undefined))
+      .orderBy(asc(classes.gradeLevel), asc(classes.name), asc(users.email));
 
-    const out = scenarios.map((sc) => {
-      const body = sc.body as { start?: string; nodes?: Record<string, { choices?: { text: string; next: string; kind?: string }[] }> };
-      const start = body.start ? body.nodes?.[body.start] : undefined;
-      const options: Option[] = (start?.choices ?? []).map((c) => ({
-        next: c.next,
-        text: c.text,
-        kind: (CHOICE_KINDS as readonly string[]).includes(c.kind ?? "") ? (c.kind as ChoiceKind) : null,
-      }));
-      const kindOf = new Map(options.map((o) => [o.next, o.kind]));
-
-      const perClass = new Map<string, Group>();
-      for (const row of progress) {
-        if (row.contentId !== sc.id) continue;
-        const g = perClass.get(row.classId) ?? emptyGroup(options);
-        perClass.set(row.classId, g);
-        const tried = Array.isArray((row.choices as { tried?: unknown } | null)?.tried) ? ((row.choices as { tried: string[] }).tried) : [];
-        g.started++;
-        if (row.completedAt) g.completed++;
-        if (tried.length > 1) g.retried++;
-        if (tried.length > 0) {
-          g.first[tried[0]] = (g.first[tried[0]] ?? 0) + 1;
-          const kind = kindOf.get(tried[0]);
-          if (kind) g.firstKinds[kind]++;
-        }
-        for (const t of new Set(tried)) g.tried[t] = (g.tried[t] ?? 0) + 1;
-      }
-
-      const total = emptyGroup(options);
-      const classRows = schoolClasses
-        .filter((c) => c.ageGroup === sc.ageGroup)
-        .map((c) => {
-          const g = perClass.get(c.id) ?? emptyGroup(options);
-          const base = { classId: c.id, className: c.name, ageGroup: c.ageGroup, enrolled: enrolledBy.get(c.id) ?? 0, started: g.started };
-          if (g.started < MIN_GROUP_SIZE) return { ...base, suppressed: true as const };
-          addTo(total, g);
-          return { ...base, suppressed: false as const, completed: g.completed, retried: g.retried, first: g.first, tried: g.tried, firstKinds: g.firstKinds };
-        });
-
-      return {
-        id: sc.id,
-        title: sc.title,
-        ageGroup: sc.ageGroup,
-        options,
-        classes: classRows,
-        total: total.started >= MIN_GROUP_SIZE ? total : null,
-      };
-    });
-
-    res.json({ minGroupSize: MIN_GROUP_SIZE, scenarios: out });
+    const out: (string | number | null)[][] = [];
+    for (const r of rows) {
+      const entry = byId.get(r.contentId);
+      if (!entry) continue;
+      const tried = Array.isArray((r.choices as { tried?: unknown } | null)?.tried) ? (r.choices as { tried: string[] }).tried : [];
+      const label = (id: string) => entry.opts.get(id)?.text ?? id;
+      const first = tried[0] ? entry.opts.get(tried[0]) : undefined;
+      const username = r.email.endsWith(LOCAL_USER_DOMAIN) ? r.email.slice(0, -LOCAL_USER_DOMAIN.length) : `kod-${r.userId.slice(0, 6)}`;
+      out.push([
+        r.className,
+        username,
+        entry.sc.title,
+        entry.sc.ageGroup ? LABELS.ageGroup[entry.sc.ageGroup] : "",
+        first?.text ?? "",
+        first?.kind ? LABELS.choiceKind[first.kind as ChoiceKind] ?? "" : "",
+        tried.map(label).join(" | "),
+        tried.length,
+        r.completedAt ? 1 : 0,
+      ]);
+    }
+    sendCsv(res, "senaryo-ham-veri.csv", ["sinif", "kullanici_adi", "senaryo", "kademe", "ilk_secim", "ilk_secim_etiketi", "denenen_yollar", "yol_sayisi", "tamamlandi"], out);
   } catch (e) {
     next(e);
   }
