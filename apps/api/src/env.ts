@@ -10,6 +10,10 @@ export const env = {
   DATABASE_URL: req("DATABASE_URL", "postgres://akran:akran@localhost:5433/akran_destek"),
   JWT_ACCESS_SECRET: req("JWT_ACCESS_SECRET", "dev-access-secret"),
   JWT_REFRESH_SECRET: req("JWT_REFRESH_SECRET", "dev-refresh-secret"),
+  /** "postgres" (varsayılan, geliştirme) ya da "pglite" (gömülü, kurulumsuz yerel paket) */
+  DB_DRIVER: req("DB_DRIVER", "postgres") as "postgres" | "pglite",
+  /** pglite veri dizini (ya da testler için "memory://") */
+  PGLITE_DIR: req("PGLITE_DIR", "./veri"),
   API_PORT: Number(req("API_PORT", "4000")),
   NODE_ENV: process.env.NODE_ENV ?? "development",
 };

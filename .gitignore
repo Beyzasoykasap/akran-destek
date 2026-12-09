@@ -45,3 +45,7 @@ AGENTS.md
 .cursorrules
 .copilot/
 .aider*
+
+# yerel paket (derleme çıktısı ve çalışma verisi)
+paket/
+veri/

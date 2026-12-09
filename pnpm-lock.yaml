@@ -17,6 +17,9 @@ importers:
       '@akran/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
@@ -28,7 +31,7 @@ importers:
         version: 16.6.1
       drizzle-orm:
         specifier: ^0.38.3
-        version: 0.38.4(@types/react@19.3.3)(postgres@3.4.10)(react@19.3.1)
+        version: 0.38.4(@electric-sql/pglite@0.6.3)(@types/react@19.3.3)(postgres@3.4.10)(react@19.3.1)
       express:
         specifier: ^4.21.2
         version: 4.22.3
@@ -610,6 +613,9 @@ packages:
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
+
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -4980,6 +4986,8 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
+  '@electric-sql/pglite@0.6.3': {}
+
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.9.1
@@ -6784,8 +6792,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  drizzle-orm@0.38.4(@types/react@19.3.3)(postgres@3.4.10)(react@19.3.1):
+  drizzle-orm@0.38.4(@electric-sql/pglite@0.6.3)(@types/react@19.3.3)(postgres@3.4.10)(react@19.3.1):
     optionalDependencies:
+      '@electric-sql/pglite': 0.6.3
       '@types/react': 19.3.3
       postgres: 3.4.10
       react: 19.3.1

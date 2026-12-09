@@ -1,8 +1,7 @@
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { db, sql } from "./client";
+import { runMigrations, sql } from "./client";
 
 async function main() {
-  await migrate(db, { migrationsFolder: "./drizzle" });
+  await runMigrations("./drizzle");
   console.log("Migrations applied.");
   await sql.end();
 }
