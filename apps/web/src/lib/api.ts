@@ -87,3 +87,18 @@ export async function apiText(path: string): Promise<string> {
 
 export const post = <T>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
 export const patch = <T>(path: string, body: unknown) => api<T>(path, { method: "PATCH", body: JSON.stringify(body) });
+
+/** CSV'yi yetkili çekip indirir. fetch().text() baştaki BOM'u atar; Türkçe Excel için geri eklenir. */
+export async function downloadCsv(path: string, filename: string, onError: (m: string) => void) {
+  try {
+    const text = await apiText(path);
+    const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    onError((e as Error).message);
+  }
+}

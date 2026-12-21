@@ -51,3 +51,20 @@
    - İlk açılış 20-40 saniye sürebilir.
    - Başka bilgisayardan açılmıyorsa: "baslat-ag.bat" ile başlatıldığından ve güvenlik duvarı izninin verildiğinden emin olun.
    - Antivirüs "node.exe" için uyarı verirse: dosyanın Özellikler > Dijital İmzalar sekmesinde "OpenJS Foundation" görünmelidir.
+
+8) YENİ SENARYO EKLEMEK
+   - Yönetici ile giriş yapın > "Senaryo sonuçları" sayfasının altındaki "Senaryo yükle" kutusu.
+   - "Şablonu indir" ile senaryo-sablonu.csv dosyasını alın, Excel'de açın. Her seçenek için bir satır yazılır:
+       kademe : ortaokul veya lise
+       baslik : senaryonun adı (aynı senaryonun tüm satırlarında aynı)
+       ozet   : kısa özet (yalnızca ilk satıra)
+       durum  : öğrenciye gösterilen durum anlatımı (yalnızca ilk satıra)
+       secenek: öğrencinin seçeceği davranış
+       etiket : pasif, destek veya yardim (araştırma kıyası için; öğrenciye gösterilmez)
+       sonuc  : o seçenek seçilince gösterilen sonuç
+       ders   : o seçenekle ilgili çıkarım (isteğe bağlı)
+   - Bir senaryoda 2 ile 5 seçenek olabilir. Excel'den "CSV (noktalı virgülle ayrılmış)" olarak kaydedin.
+   - Dosyada hata varsa hangi satırda ne olduğu yazılır ve hiçbir senaryo kaydedilmez. Düzeltip tekrar yükleyin.
+   - Aynı başlıkla tekrar yüklemek senaryoyu günceller. Bir öğrenci o senaryoyu çözdüyse güncellenemez;
+     başlığı değiştirip yeni senaryo olarak yükleyin.
+   - Not: Etiketli senaryoların sonuçları "Senaryolar arası özet" grafiğine kendiliğinden girer.

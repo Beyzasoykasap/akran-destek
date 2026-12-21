@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CHOICE_KINDS, LABELS, type ChoiceKind } from "@akran/shared";
 import { Badge, Button, Card, ErrorText, tableCls } from "@/components/ui";
-import { api, apiText } from "@/lib/api";
+import { api, downloadCsv } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 type Counts = Record<string, number>;
@@ -142,20 +142,6 @@ function ScenarioCard({ s, min }: { s: Scenario; min: number }) {
       </div>
     </Card>
   );
-}
-
-async function downloadCsv(path: string, filename: string, onError: (m: string) => void) {
-  try {
-    const text = await apiText(path);
-    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  } catch (e) {
-    onError((e as Error).message);
-  }
 }
 
 export function ScenarioResults() {

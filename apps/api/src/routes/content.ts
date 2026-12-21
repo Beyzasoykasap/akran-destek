@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql as dsql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import { CONTENT_KINDS } from "@akran/shared";
@@ -7,9 +7,59 @@ import { contentItems, studentProgress, students } from "../db/schema";
 import { requireAuth, requireRole } from "../lib/auth";
 import { badRequest, notFound } from "../lib/errors";
 import { parseBody } from "../lib/validate";
+import { SCENARIO_HEADER, SCENARIO_TEMPLATE_ROWS, parseScenarioCsv } from "../lib/scenario-csv";
 
 export const contentRouter = Router();
 contentRouter.use(requireAuth);
+
+// ---------- Senaryo yükleme (yalnızca admin) ----------
+
+const csvCell = (v: string) => (/[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** Boş senaryo şablonu (Excel'de açılır; ayraç noktalı virgül). */
+contentRouter.get("/scenarios/template.csv", requireRole("admin"), (_req, res) => {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="senaryo-sablonu.csv"');
+  res.send("\uFEFF" + [SCENARIO_HEADER, ...SCENARIO_TEMPLATE_ROWS].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n");
+});
+
+/**
+ * Senaryo CSV yükler. Aynı kademe+başlık varsa üzerine yazar; ancak o senaryoda öğrenci sonucu varsa reddeder
+ * (seçenek kimlikleri değişeceği için eski sonuçlar anlamsız kalır). Hata varsa hiçbir şey kaydedilmez.
+ */
+contentRouter.post("/scenarios/import", requireRole("admin"), async (req, res, next) => {
+  try {
+    const input = parseBody(req, z.object({ csv: z.string().min(1) }));
+    const { scenarios, errors } = parseScenarioCsv(input.csv);
+    if (errors.length > 0) throw badRequest(`Dosyada ${errors.length} hata var; hiçbir senaryo kaydedilmedi`, { errors: errors.slice(0, 20) });
+
+    const created: string[] = [];
+    const updated: string[] = [];
+    await db.transaction(async (tx) => {
+      for (const sc of scenarios) {
+        const existing = await tx.query.contentItems.findFirst({
+          where: and(eq(contentItems.kind, "scenario"), eq(contentItems.ageGroup, sc.ageGroup), eq(contentItems.title, sc.title)),
+        });
+        if (existing) {
+          const [{ n }] = await tx.select({ n: dsql<number>`count(*)::int` }).from(studentProgress).where(eq(studentProgress.contentId, existing.id));
+          if (n > 0) throw badRequest(`"${sc.title}" senaryosunda ${n} öğrenci kaydı var; üzerine yazılamaz. Başlığı değiştirip yeni senaryo olarak yükleyin.`);
+          await tx.update(contentItems).set({ summary: sc.summary || null, body: sc.body }).where(eq(contentItems.id, existing.id));
+          updated.push(sc.title);
+        } else {
+          const [{ m }] = await tx
+            .select({ m: dsql<number>`coalesce(max(${contentItems.order}), 0)::int` })
+            .from(contentItems)
+            .where(and(eq(contentItems.kind, "scenario"), eq(contentItems.ageGroup, sc.ageGroup)));
+          await tx.insert(contentItems).values({ kind: "scenario", ageGroup: sc.ageGroup, title: sc.title, summary: sc.summary || null, body: sc.body, durationMin: 4, order: m + 1 });
+          created.push(sc.title);
+        }
+      }
+    });
+    res.json({ created, updated });
+  } catch (e) {
+    next(e);
+  }
+});
 
 const STUDENT_KINDS = ["story", "scenario", "game"] as const;
 
