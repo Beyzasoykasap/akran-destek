@@ -2,7 +2,7 @@
 // Kullanım: node scripts/build-paket.mjs   (depo kökünden)
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -50,6 +50,15 @@ if (existsSync(join(root, "apps/web/public"))) cpSync(join(root, "apps/web/publi
     const names = n.startsWith("@") ? readdirSync(join(sib, n)).map((m) => join(n, m)) : [n];
     for (const m of names) if (!existsSync(join(dest, m))) cpSync(join(sib, m), join(dest, m), { recursive: true, dereference: true });
   }
+}
+// Windows 260 karakter yol sınırı: .pnpm altındaki uzun klasör adlarını kısalt (Node çözümlemesi klasör adına değil
+// node_modules sırasına bakar, bu yüzden güvenli). Zip'i Downloads gibi uzun yollara açan kullanıcılar için.
+{
+  const pnpmDir = join(out, "app/web/node_modules/.pnpm");
+  readdirSync(pnpmDir).forEach((n, i) => renameSync(join(pnpmDir, n), join(pnpmDir, `d${i}`)));
+  renameSync(pnpmDir, join(out, "app/web/node_modules/_p"));
+  // next'in .pnpm içindeki kopyası apps/web/node_modules/next ile aynı; çift tutmaya gerek yok (yer ve yol uzunluğu)
+  for (const n of readdirSync(join(out, "app/web/node_modules/_p"))) rmSync(join(out, "app/web/node_modules/_p", n, "node_modules/next"), { recursive: true, force: true });
 }
 // derleme makinesine özgü (Linux) ikili dosyalar Windows'ta işe yaramaz ve yer kaplar
 for (const dir of ["node_modules/@next", "node_modules/@img"]) {
